@@ -1,0 +1,326 @@
+package com.saqueadores.gametest;
+
+import com.mojang.authlib.GameProfile;
+import com.saqueadores.SaqueadoresMod;
+import com.saqueadores.awareness.AwarenessState;
+import com.saqueadores.awareness.Perception;
+import com.saqueadores.entity.SaqueadorEntity;
+import com.saqueadores.registry.ModEntities;
+import com.saqueadores.tacz.WeaponClass;
+import com.saqueadores.tacz.WeaponLoadout;
+import com.tacz.guns.api.entity.ShootResult;
+import com.tacz.guns.api.event.common.GunShootEvent;
+import com.tacz.guns.api.item.IGun;
+import io.netty.channel.embedded.EmbeddedChannel;
+import java.util.List;
+import java.util.UUID;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.Connection;
+import net.minecraft.network.ConnectionProtocol;
+import net.minecraft.network.protocol.PacketFlow;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.monster.Zombie;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.fml.LogicalSide;
+import net.minecraftforge.gametest.GameTestHolder;
+import net.minecraftforge.gametest.PrefixGameTestTemplate;
+
+/** Pruebas dentro del juego. Cada prueba que usa un jugador va en su propio lote para no ver a otros jugadores. */
+@GameTestHolder(SaqueadoresMod.MOD_ID)
+@PrefixGameTestTemplate(false)
+public class SaqueadorGameTests {
+    private static final String T = "gametest/plataforma";
+    private static final List<String> GLOCK = List.of("tacz:glock_17");
+    private static final AtomicInteger PLAYERS = new AtomicInteger();
+
+    // ---------- ayudas ----------
+
+    /** Jugador de supervivencia real, en la lista de jugadores, parado en la posición relativa dada. */
+    private static ServerPlayer survivalPlayer(GameTestHelper h, BlockPos rel) {
+        ServerLevel level = h.getLevel();
+        ServerPlayer p = new ServerPlayer(level.getServer(), level,
+                new GameProfile(UUID.randomUUID(), "prueba" + PLAYERS.incrementAndGet())) {
+            @Override
+            public boolean isSpectator() {
+                return false;
+            }
+
+            @Override
+            public boolean isCreative() {
+                return false;
+            }
+        };
+        Connection connection = new Connection(PacketFlow.SERVERBOUND);
+        EmbeddedChannel channel = new EmbeddedChannel(connection);
+        channel.attr(Connection.ATTRIBUTE_PROTOCOL).set(ConnectionProtocol.PLAY);
+        level.getServer().getPlayerList().placeNewPlayer(connection, p);
+        p.setGameMode(GameType.SURVIVAL);
+        Vec3 abs = h.absoluteVec(Vec3.atBottomCenterOf(rel));
+        p.teleportTo(level, abs.x, abs.y, abs.z, 0F, 0F);
+        return p;
+    }
+
+    private static void removePlayer(GameTestHelper h, ServerPlayer p) {
+        h.getLevel().getServer().getPlayerList().remove(p);
+    }
+
+    /** Saqueador quieto mirando hacia +Z (sigue viendo y oyendo). */
+    private static SaqueadorEntity frozen(GameTestHelper h, BlockPos rel) {
+        SaqueadorEntity e = h.spawn(ModEntities.SAQUEADOR.get(), rel);
+        e.setFrozenForTest(true);
+        e.setYRot(0F);
+        e.setYBodyRot(0F);
+        e.setYHeadRot(0F);
+        e.setXRot(0F);
+        return e;
+    }
+
+    private static void equipGlock(GameTestHelper h, SaqueadorEntity e) {
+        ItemStack gun = WeaponLoadout.create(e.getRandom(), GLOCK);
+        e.gun().equip(gun, WeaponClass.PISTOLA, 3);
+    }
+
+    private static void day(GameTestHelper h) {
+        h.getLevel().setDayTime(6000);
+    }
+
+    // ---------- Tarea 4: entidad ----------
+
+    @GameTest(template = T)
+    public static void spawnsTranquiloWith24Hp(GameTestHelper h) {
+        BlockPos rel = new BlockPos(4, 1, 4);
+        SaqueadorEntity e = h.spawn(ModEntities.SAQUEADOR.get(), rel);
+        h.succeedWhen(() -> {
+            h.assertTrue(e.getMaxHealth() == 24.0F, "vida máxima " + e.getMaxHealth());
+            h.assertTrue(e.state() == AwarenessState.TRANQUILO, "estado " + e.state());
+            h.assertTrue(h.absolutePos(rel).equals(e.home()), "home " + e.home());
+        });
+    }
+
+    @GameTest(template = T)
+    public static void nbtRoundTrip(GameTestHelper h) {
+        SaqueadorEntity e = h.spawn(ModEntities.SAQUEADOR.get(), new BlockPos(4, 1, 4));
+        e.setVariant(2);
+        e.setHome(h.absolutePos(new BlockPos(5, 1, 5)));
+        equipGlock(h, e);
+        CompoundTag tag = new CompoundTag();
+        e.saveWithoutId(tag);
+        SaqueadorEntity copy = ModEntities.SAQUEADOR.get().create(h.getLevel());
+        h.assertTrue(copy != null, "no se pudo crear");
+        copy.load(tag);
+        h.assertTrue(copy.variant() == 2, "variante " + copy.variant());
+        h.assertTrue(h.absolutePos(new BlockPos(5, 1, 5)).equals(copy.home()), "home " + copy.home());
+        h.assertTrue(copy.gun().magazines() == 3, "cargadores " + copy.gun().magazines());
+        h.assertTrue(copy.gun().weaponClass() == WeaponClass.PISTOLA, "tipo " + copy.gun().weaponClass());
+        h.assertTrue(copy.state() == AwarenessState.TRANQUILO, "estado " + copy.state());
+        h.succeed();
+    }
+
+    @GameTest(template = T)
+    public static void commandSpawnsThree(GameTestHelper h) {
+        Vec3 abs = h.absoluteVec(new Vec3(8, 1, 3));
+        CommandSourceStack src = h.getLevel().getServer().createCommandSourceStack()
+                .withLevel(h.getLevel()).withPosition(abs).withPermission(4).withSuppressedOutput();
+        h.getLevel().getServer().getCommands().performPrefixedCommand(src, "saqueador spawn 3");
+        h.succeedWhen(() -> {
+            int n = h.getLevel().getEntitiesOfClass(SaqueadorEntity.class, new AABB(abs, abs).inflate(5)).size();
+            h.assertTrue(n == 3, "saqueadores: " + n);
+        });
+    }
+
+    // ---------- Tarea 5: armas de TACZ ----------
+
+    @GameTest(template = T)
+    public static void spawnedHoldsLoadedTaczGun(GameTestHelper h) {
+        SaqueadorEntity e = h.spawn(ModEntities.SAQUEADOR.get(), new BlockPos(4, 1, 4));
+        e.equipLoadout();
+        ItemStack hand = e.getMainHandItem();
+        IGun g = IGun.getIGunOrNull(hand);
+        h.assertTrue(g != null, "en la mano tiene " + hand);
+        h.assertTrue(g.getCurrentAmmoCount(hand) > 0, "sin munición");
+        h.assertTrue(e.gun().magazines() == 3, "cargadores " + e.gun().magazines());
+        h.succeed();
+    }
+
+    @GameTest(template = T)
+    public static void unknownIdsFallBackToSword(GameTestHelper h) {
+        SaqueadorEntity e = h.spawn(ModEntities.SAQUEADOR.get(), new BlockPos(4, 1, 4));
+        ItemStack stack = WeaponLoadout.create(e.getRandom(), List.of("tacz:no_existe"));
+        e.gun().equip(stack, WeaponClass.PISTOLA, 3);
+        h.assertTrue(e.getMainHandItem().is(Items.IRON_SWORD), "en la mano: " + e.getMainHandItem());
+        h.assertTrue(!e.gun().hasGun(), "dice que tiene arma");
+        h.succeed();
+    }
+
+    @GameTest(template = T)
+    public static void dropsGunOnDeathWhenChanceIsOne(GameTestHelper h) {
+        SaqueadorEntity e = h.spawn(ModEntities.SAQUEADOR.get(), new BlockPos(4, 1, 4));
+        equipGlock(h, e);
+        AABB area = new AABB(h.absolutePos(new BlockPos(0, 0, 0)), h.absolutePos(new BlockPos(15, 3, 15)));
+        e.dropGunOnDeath(0.0);
+        h.assertTrue(h.getLevel().getEntitiesOfClass(ItemEntity.class, area).isEmpty(), "soltó el arma con 0 %");
+        e.dropGunOnDeath(1.0);
+        List<ItemEntity> items = h.getLevel().getEntitiesOfClass(ItemEntity.class, area);
+        h.assertTrue(items.size() == 1, "objetos soltados: " + items.size());
+        ItemStack dropped = items.get(0).getItem();
+        IGun g = IGun.getIGunOrNull(dropped);
+        h.assertTrue(g != null, "soltó " + dropped);
+        h.assertTrue(g.getCurrentAmmoCount(dropped) <= e.gun().magSize() / 3,
+                "munición del arma soltada " + g.getCurrentAmmoCount(dropped));
+        h.succeed();
+    }
+
+    @GameTest(template = T, batch = "disparo", timeoutTicks = 200)
+    public static void shootsAtMockPlayer(GameTestHelper h) {
+        day(h);
+        SaqueadorEntity e = frozen(h, new BlockPos(2, 1, 2));
+        equipGlock(h, e);
+        ServerPlayer p = survivalPlayer(h, new BlockPos(2, 1, 10));
+        int start = e.gun().currentAmmo();
+        AtomicBoolean success = new AtomicBoolean();
+        for (int t = 2; t <= 120; t += 2) {
+            h.runAfterDelay(t, () -> {
+                if (e.gun().tryShoot(p, 0F) == ShootResult.SUCCESS) {
+                    success.set(true);
+                }
+            });
+        }
+        h.runAfterDelay(140, () -> {
+            removePlayer(h, p);
+            h.assertTrue(success.get(), "ningún disparo salió");
+            h.assertTrue(e.gun().currentAmmo() < start || e.gun().isReloading(), "no gastó munición");
+            h.succeed();
+        });
+    }
+
+    @GameTest(template = T, timeoutTicks = 200)
+    public static void reloadsAfterEmpty(GameTestHelper h) {
+        SaqueadorEntity e = frozen(h, new BlockPos(4, 1, 4));
+        equipGlock(h, e);
+        IGun g = IGun.getIGunOrNull(e.getMainHandItem());
+        h.assertTrue(g != null, "sin arma");
+        g.setCurrentAmmoCount(e.getMainHandItem(), 0);
+        Zombie dummy = EntityType.ZOMBIE.create(h.getLevel());
+        h.assertTrue(dummy != null, "sin zombi");
+        dummy.moveTo(h.absoluteVec(new Vec3(4, 1, 10)));
+        ShootResult r = e.gun().tryShoot(dummy, 0F);
+        h.assertTrue(r == ShootResult.NO_AMMO, "resultado " + r);
+        h.assertTrue(e.gun().isReloading(), "no empezó a recargar");
+        h.succeedWhen(() -> {
+            h.assertTrue(!e.gun().isReloading(), "sigue recargando");
+            h.assertTrue(e.gun().currentAmmo() == e.gun().magSize(), "munición " + e.gun().currentAmmo());
+            h.assertTrue(e.gun().magazines() == 2, "cargadores " + e.gun().magazines());
+        });
+    }
+
+    // ---------- Tarea 6: percepción y comportamiento ----------
+
+    @GameTest(template = T, batch = "vista_frente", timeoutTicks = 200)
+    public static void seesPlayerInFront(GameTestHelper h) {
+        day(h);
+        SaqueadorEntity e = frozen(h, new BlockPos(2, 1, 2));
+        ServerPlayer p = survivalPlayer(h, new BlockPos(2, 1, 12));
+        h.succeedWhen(() -> {
+            h.assertTrue(e.state() == AwarenessState.ALERTA, "estado " + e.state());
+            h.assertTrue(e.awareness().target().map(p.getUUID()::equals).orElse(false), "objetivo equivocado");
+            removePlayer(h, p);
+        });
+    }
+
+    @GameTest(template = T, batch = "vista_pared", timeoutTicks = 200)
+    public static void wallBlocksSight(GameTestHelper h) {
+        day(h);
+        SaqueadorEntity e = frozen(h, new BlockPos(8, 1, 4));
+        ServerPlayer p = survivalPlayer(h, new BlockPos(8, 1, 12));
+        h.runAfterDelay(100, () -> {
+            removePlayer(h, p);
+            h.assertTrue(e.state() == AwarenessState.TRANQUILO, "estado " + e.state());
+            h.assertTrue(e.awareness().suspicion(p.getUUID()) == 0, "sospecha " + e.awareness().suspicion(p.getUUID()));
+            h.succeed();
+        });
+    }
+
+    @GameTest(template = T, batch = "vista_espalda", timeoutTicks = 200)
+    public static void behindIsUnseen(GameTestHelper h) {
+        day(h);
+        SaqueadorEntity e = frozen(h, new BlockPos(2, 1, 9));
+        ServerPlayer p = survivalPlayer(h, new BlockPos(2, 1, 3));
+        h.runAfterDelay(60, () -> {
+            removePlayer(h, p);
+            h.assertTrue(e.state() == AwarenessState.TRANQUILO, "estado " + e.state());
+            h.succeed();
+        });
+    }
+
+    @GameTest(template = T, batch = "vista_creativo", timeoutTicks = 200)
+    public static void creativeIgnored(GameTestHelper h) {
+        day(h);
+        SaqueadorEntity e = frozen(h, new BlockPos(2, 1, 2));
+        ServerPlayer p = survivalPlayer(h, new BlockPos(2, 1, 12));
+        p.setGameMode(GameType.CREATIVE);
+        h.assertTrue(!Perception.isValidTarget(p) || p.isCreative() || p.getAbilities().instabuild,
+                "el jugador de prueba no quedó en creativo");
+        h.runAfterDelay(100, () -> {
+            removePlayer(h, p);
+            h.assertTrue(e.state() == AwarenessState.TRANQUILO, "estado " + e.state());
+            h.succeed();
+        });
+    }
+
+    @GameTest(template = T, batch = "olvido", timeoutTicks = 200)
+    public static void removedPlayerForgotten(GameTestHelper h) {
+        SaqueadorEntity e = frozen(h, new BlockPos(2, 1, 2));
+        ServerPlayer p = survivalPlayer(h, new BlockPos(2, 1, 12));
+        e.awareness().hit(p.getUUID(), Perception.vec(p.position()));
+        h.runAfterDelay(10, () -> removePlayer(h, p));
+        h.succeedWhen(() -> {
+            h.assertTrue(e.awareness().target().isEmpty(), "sigue con objetivo");
+            h.assertTrue(e.state() != AwarenessState.ALERTA, "estado " + e.state());
+        });
+    }
+
+    @GameTest(template = T, timeoutTicks = 100)
+    public static void gunshotNoiseMakesSospecha(GameTestHelper h) {
+        SaqueadorEntity e = frozen(h, new BlockPos(4, 1, 4));
+        Zombie shooter = EntityType.ZOMBIE.create(h.getLevel());
+        h.assertTrue(shooter != null, "sin tirador");
+        Vec3 far = h.absoluteVec(new Vec3(4, 1, 44));
+        shooter.moveTo(far);
+        ItemStack gun = WeaponLoadout.create(e.getRandom(), GLOCK);
+        MinecraftForge.EVENT_BUS.post(new GunShootEvent(shooter, gun, LogicalSide.SERVER));
+        h.succeedWhen(() -> {
+            h.assertTrue(e.state() == AwarenessState.SOSPECHA, "estado " + e.state());
+            h.assertTrue(e.awareness().target().isEmpty(), "tiene objetivo");
+            h.assertTrue(e.awareness().pointOfInterest().map(v -> Math.abs(v.z() - far.z) < 1).orElse(false),
+                    "lugar a revisar: " + e.awareness().pointOfInterest());
+        });
+    }
+
+    @GameTest(template = T, batch = "combate", timeoutTicks = 400)
+    public static void alertaShootsTarget(GameTestHelper h) {
+        day(h);
+        SaqueadorEntity e = h.spawn(ModEntities.SAQUEADOR.get(), new BlockPos(2, 1, 2));
+        equipGlock(h, e);
+        ServerPlayer p = survivalPlayer(h, new BlockPos(2, 1, 10));
+        float start = p.getHealth();
+        e.awareness().hit(p.getUUID(), Perception.vec(p.position()));
+        h.succeedWhen(() -> {
+            h.assertTrue(p.getHealth() < start || !p.isAlive(), "vida del jugador " + p.getHealth());
+            removePlayer(h, p);
+        });
+    }
+}

@@ -1,7 +1,15 @@
 package com.saqueadores;
 
 import com.mojang.logging.LogUtils;
+import com.saqueadores.awareness.NoiseEvents;
+import com.saqueadores.command.SaqueadorCommand;
+import com.saqueadores.registry.ModEntities;
+import com.saqueadores.registry.ModItems;
+import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.fml.ModLoadingContext;
 import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.fml.config.ModConfig;
 import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 import org.slf4j.Logger;
 
@@ -10,7 +18,16 @@ public class SaqueadoresMod {
     public static final String MOD_ID = "saqueadores";
     public static final Logger LOGGER = LogUtils.getLogger();
 
-    public SaqueadoresMod(FMLJavaModLoadingContext ctx) {
+    public SaqueadoresMod() {
+        IEventBus modBus = FMLJavaModLoadingContext.get().getModEventBus();
+        ModEntities.ENTITIES.register(modBus);
+        ModItems.ITEMS.register(modBus);
+        modBus.addListener(ModEntities::onAttributes);
+        modBus.addListener(ModItems::onCreativeTab);
+        ModLoadingContext.get().registerConfig(ModConfig.Type.COMMON, SaqueadoresConfig.SPEC);
+
+        MinecraftForge.EVENT_BUS.addListener(SaqueadorCommand::onRegisterCommands);
+        MinecraftForge.EVENT_BUS.register(NoiseEvents.class);
         LOGGER.info("Saqueadores cargado");
     }
 }

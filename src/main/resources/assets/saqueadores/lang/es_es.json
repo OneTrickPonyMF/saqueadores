@@ -1,0 +1,10 @@
+{
+  "entity.saqueadores.saqueador": "Saqueador",
+  "item.saqueadores.saqueador_spawn_egg": "Huevo de saqueador",
+  "commands.saqueadores.spawn": "Aparecieron %s saqueadores",
+  "commands.saqueadores.estado.ninguno": "No hay saqueadores a menos de 32 bloques",
+  "commands.saqueadores.estado.linea": "Saqueador a %s bloques: %s, sospecha %s, arma %s",
+  "saqueadores.estado.tranquilo": "tranquilo",
+  "saqueadores.estado.sospecha": "sospecha",
+  "saqueadores.estado.alerta": "alerta"
+}

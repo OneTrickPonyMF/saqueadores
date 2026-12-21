@@ -1,0 +1,10 @@
+{
+  "entity.saqueadores.saqueador": "Raider",
+  "item.saqueadores.saqueador_spawn_egg": "Raider Spawn Egg",
+  "commands.saqueadores.spawn": "Spawned %s raiders",
+  "commands.saqueadores.estado.ninguno": "No raiders within 32 blocks",
+  "commands.saqueadores.estado.linea": "Raider %s blocks away: %s, suspicion %s, weapon %s",
+  "saqueadores.estado.tranquilo": "calm",
+  "saqueadores.estado.sospecha": "suspicious",
+  "saqueadores.estado.alerta": "alert"
+}

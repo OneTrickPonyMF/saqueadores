@@ -1,0 +1,110 @@
+package com.saqueadores;
+
+import com.saqueadores.awareness.AwarenessSettings;
+import com.saqueadores.awareness.VisionSettings;
+import java.util.List;
+import net.minecraftforge.common.ForgeConfigSpec;
+import org.apache.commons.lang3.tuple.Pair;
+
+/** Configuración común (archivo config/saqueadores-common.toml). Valores por defecto del documento de diseño. */
+public final class SaqueadoresConfig {
+    public static final ForgeConfigSpec SPEC;
+    public static final Common COMMON;
+
+    static {
+        Pair<Common, ForgeConfigSpec> pair = new ForgeConfigSpec.Builder().configure(Common::new);
+        COMMON = pair.getLeft();
+        SPEC = pair.getRight();
+    }
+
+    private SaqueadoresConfig() {}
+
+    public static final class Common {
+        public final ForgeConfigSpec.DoubleValue suspicionThreshold;
+        public final ForgeConfigSpec.DoubleValue alertThreshold;
+        public final ForgeConfigSpec.DoubleValue decayPerSecond;
+        public final ForgeConfigSpec.DoubleValue suspicionTimeoutSeconds;
+        public final ForgeConfigSpec.DoubleValue searchSeconds;
+
+        public final ForgeConfigSpec.DoubleValue coneDegrees;
+        public final ForgeConfigSpec.DoubleValue dayRange;
+        public final ForgeConfigSpec.DoubleValue darkRange;
+        public final ForgeConfigSpec.DoubleValue crouchFactor;
+        public final ForgeConfigSpec.DoubleValue sprintFactor;
+        public final ForgeConfigSpec.DoubleValue baseGainPerSecond;
+        public final ForgeConfigSpec.DoubleValue partialCoverFactor;
+
+        public final ForgeConfigSpec.IntValue hearingGunshot;
+        public final ForgeConfigSpec.IntValue hearingSuppressed;
+        public final ForgeConfigSpec.IntValue hearingSteps;
+        public final ForgeConfigSpec.IntValue hearingGlass;
+        public final ForgeConfigSpec.IntValue perceptionRange;
+        public final ForgeConfigSpec.IntValue perceptionInterval;
+
+        public final ForgeConfigSpec.DoubleValue maxHealth;
+        public final ForgeConfigSpec.IntValue reactionMinTicks;
+        public final ForgeConfigSpec.IntValue reactionMaxTicks;
+        public final ForgeConfigSpec.IntValue magazines;
+        public final ForgeConfigSpec.DoubleValue dropGunChance;
+
+        public final ForgeConfigSpec.ConfigValue<List<? extends String>> pistolas;
+        public final ForgeConfigSpec.ConfigValue<List<? extends String>> subfusiles;
+        public final ForgeConfigSpec.ConfigValue<List<? extends String>> escopetas;
+        public final ForgeConfigSpec.ConfigValue<List<? extends String>> rifles;
+
+        Common(ForgeConfigSpec.Builder b) {
+            b.comment("Sospecha y estados (tranquilo, sospecha, alerta)").push("sospecha");
+            suspicionThreshold = b.comment("Sospecha a partir de la cual pasa a SOSPECHA").defineInRange("umbralSospecha", 30.0, 1.0, 99.0);
+            alertThreshold = b.comment("Sospecha a la que pasa a ALERTA").defineInRange("umbralAlerta", 100.0, 2.0, 1000.0);
+            decayPerSecond = b.comment("Cuánto baja la sospecha por segundo sin ver nada").defineInRange("bajaPorSegundo", 8.0, 0.0, 100.0);
+            suspicionTimeoutSeconds = b.comment("Segundos en SOSPECHA sin novedades antes de volver a TRANQUILO").defineInRange("segundosSospecha", 25.0, 1.0, 600.0);
+            searchSeconds = b.comment("Segundos buscando en ALERTA sin ver al jugador").defineInRange("segundosBusqueda", 45.0, 1.0, 600.0);
+            b.pop();
+
+            b.comment("Vista").push("vista");
+            coneDegrees = b.comment("Ancho del cono de visión en grados").defineInRange("conoGrados", 110.0, 10.0, 360.0);
+            dayRange = b.comment("Distancia máxima de vista de día (luz 15)").defineInRange("alcanceDia", 48.0, 1.0, 256.0);
+            darkRange = b.comment("Distancia máxima de vista en oscuridad total (luz 0)").defineInRange("alcanceOscuridad", 12.0, 1.0, 256.0);
+            crouchFactor = b.comment("Multiplicador si el jugador está agachado").defineInRange("factorAgachado", 0.5, 0.0, 10.0);
+            sprintFactor = b.comment("Multiplicador si el jugador corre").defineInRange("factorCorriendo", 2.0, 0.0, 10.0);
+            baseGainPerSecond = b.comment("Sospecha por segundo con el jugador pegado y de frente").defineInRange("gananciaBase", 60.0, 0.0, 1000.0);
+            partialCoverFactor = b.comment("Multiplicador si se lo ve a través de vidrio u hojas").defineInRange("factorCoberturaParcial", 0.5, 0.0, 1.0);
+            b.pop();
+
+            b.comment("Oído y percepción").push("oido");
+            hearingGunshot = b.comment("Distancia a la que se oye un disparo").defineInRange("disparo", 96, 0, 512);
+            hearingSuppressed = b.comment("Distancia a la que se oye un disparo con silenciador").defineInRange("disparoSilenciado", 16, 0, 512);
+            hearingSteps = b.comment("Distancia a la que se oyen pasos corriendo (agachado no se oye)").defineInRange("pasos", 8, 0, 64);
+            hearingGlass = b.comment("Distancia a la que se oye un vidrio roto").defineInRange("vidrio", 16, 0, 128);
+            perceptionRange = b.comment("Solo se revisan jugadores a menos de esta distancia").defineInRange("alcancePercepcion", 64, 8, 256);
+            perceptionInterval = b.comment("Cada cuántos ticks se revisa vista y oído").defineInRange("intervaloTicks", 5, 1, 40);
+            b.pop();
+
+            b.comment("Combate y armas").push("combate");
+            maxHealth = b.comment("Vida máxima").defineInRange("vida", 24.0, 1.0, 1000.0);
+            reactionMinTicks = b.comment("Ticks mínimos desde que te ve hasta el primer disparo").defineInRange("reaccionMin", 10, 0, 200);
+            reactionMaxTicks = b.comment("Ticks máximos desde que te ve hasta el primer disparo").defineInRange("reaccionMax", 20, 0, 200);
+            magazines = b.comment("Cargadores de repuesto con los que aparece").defineInRange("cargadores", 3, 0, 50);
+            dropGunChance = b.comment("Probabilidad de soltar el arma al morir (con poca munición)").defineInRange("probSoltarArma", 0.25, 0.0, 1.0);
+            pistolas = b.comment("Armas de TACZ por tipo (identificadores del pack)").defineListAllowEmpty("pistolas", List.of("tacz:glock_17", "tacz:m1911"), SaqueadoresConfig::isId);
+            subfusiles = b.defineListAllowEmpty("subfusiles", List.of("tacz:ump45", "tacz:uzi"), SaqueadoresConfig::isId);
+            escopetas = b.defineListAllowEmpty("escopetas", List.of("tacz:m870", "tacz:db_short"), SaqueadoresConfig::isId);
+            rifles = b.defineListAllowEmpty("rifles", List.of("tacz:ak47", "tacz:m4a1"), SaqueadoresConfig::isId);
+            b.pop();
+        }
+
+        public AwarenessSettings awareness() {
+            return new AwarenessSettings(suspicionThreshold.get(), alertThreshold.get(), decayPerSecond.get(),
+                    suspicionTimeoutSeconds.get(), searchSeconds.get());
+        }
+
+        public VisionSettings vision() {
+            return new VisionSettings(coneDegrees.get(), dayRange.get(), darkRange.get(), crouchFactor.get(),
+                    sprintFactor.get(), baseGainPerSecond.get(), partialCoverFactor.get());
+        }
+    }
+
+    private static boolean isId(Object o) {
+        return o instanceof String s && s.contains(":");
+    }
+}

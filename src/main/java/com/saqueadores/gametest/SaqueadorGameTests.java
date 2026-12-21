@@ -98,6 +98,18 @@ public class SaqueadorGameTests {
         h.getLevel().setDayTime(6000);
     }
 
+    /** Qué tapa la vista entre el saqueador y el jugador (para los mensajes de error). */
+    private static String sight(GameTestHelper h, SaqueadorEntity e, ServerPlayer p) {
+        net.minecraft.world.phys.BlockHitResult hit = h.getLevel().clip(new net.minecraft.world.level.ClipContext(
+                e.getEyePosition(), p.getEyePosition(), net.minecraft.world.level.ClipContext.Block.COLLIDER,
+                net.minecraft.world.level.ClipContext.Fluid.NONE, e));
+        String what = hit.getType() == net.minecraft.world.phys.HitResult.Type.MISS ? "nada"
+                : h.getLevel().getBlockState(hit.getBlockPos()) + " en " + hit.getBlockPos();
+        return " | saqueador " + e.blockPosition() + " mira " + Math.round(e.getYHeadRot()) + "°, jugador "
+                + p.blockPosition() + " (" + p.level().dimension().location() + ", vivo " + p.isAlive()
+                + "), tapa: " + what;
+    }
+
     // ---------- Tarea 4: entidad ----------
 
     @GameTest(template = T)
@@ -235,7 +247,7 @@ public class SaqueadorGameTests {
         SaqueadorEntity e = frozen(h, new BlockPos(2, 1, 2));
         ServerPlayer p = survivalPlayer(h, new BlockPos(2, 1, 12));
         h.succeedWhen(() -> {
-            h.assertTrue(e.state() == AwarenessState.ALERTA, "estado " + e.state());
+            h.assertTrue(e.state() == AwarenessState.ALERTA, "estado " + e.state() + sight(h, e, p));
             h.assertTrue(e.awareness().target().map(p.getUUID()::equals).orElse(false), "objetivo equivocado");
             removePlayer(h, p);
         });
@@ -325,7 +337,7 @@ public class SaqueadorGameTests {
                     + ", disparos " + e.gun().shotsFired() + ", último " + e.gun().lastResult()
                     + ", munición " + e.gun().currentAmmo() + "+" + e.gun().magazines()
                     + ", dificultad " + h.getLevel().getDifficulty()
-                    + ", invulnerable " + p.isInvulnerable() + "/" + p.getAbilities().invulnerable);
+                    + ", invulnerable " + p.isInvulnerable() + "/" + p.getAbilities().invulnerable + sight(h, e, p));
             removePlayer(h, p);
         });
     }

@@ -12,6 +12,8 @@ import com.saqueadores.entity.ai.SearchGoal;
 import com.saqueadores.tacz.GunHandler;
 import com.saqueadores.tacz.WeaponClass;
 import com.saqueadores.tacz.WeaponLoadout;
+import com.saqueadores.voice.Situation;
+import com.saqueadores.voice.VoiceController;
 import com.tacz.guns.api.item.IGun;
 import java.util.Optional;
 import java.util.UUID;
@@ -57,6 +59,7 @@ public class SaqueadorEntity extends PathfinderMob implements Enemy {
 
     private final SuspicionTracker awareness;
     private final GunHandler gun = new GunHandler(this);
+    private final VoiceController voice = new VoiceController(this);
     @Nullable
     private BlockPos home;
     private int perceptionCooldown;
@@ -144,19 +147,43 @@ public class SaqueadorEntity extends PathfinderMob implements Enemy {
             double seconds = interval / 20.0;
             Perception.sample(this, seconds);
             awareness.tick(seconds);
-            this.entityData.set(DATA_STATE, awareness.state().ordinal());
+            updateState();
             setAggressive(state() == AwarenessState.ALERTA || getTarget() != null);
         }
         gun.tick();
+        LivingEntity enemy = currentEnemy();
+        voice.tick(state(), enemy != null && getSensing().hasLineOfSight(enemy));
+    }
+
+    /** Copia el estado de la sospecha al dato sincronizado y avisa a la voz si cambió. */
+    private void updateState() {
+        AwarenessState before = state();
+        AwarenessState after = awareness.state();
+        if (before != after) {
+            this.entityData.set(DATA_STATE, after.ordinal());
+            voice.onStateChange(before, after);
+        }
     }
 
     @Override
     public boolean hurt(DamageSource source, float amount) {
         if (!level().isClientSide && source.getEntity() instanceof Player p && Perception.isValidTarget(p)) {
             awareness.hit(p.getUUID(), Perception.vec(p.position()));
-            this.entityData.set(DATA_STATE, awareness.state().ordinal());
+            updateState();
         }
-        return super.hurt(source, amount);
+        boolean hurt = super.hurt(source, amount);
+        if (hurt && !level().isClientSide && isAlive()) {
+            voice.say(Situation.HERIDO);
+        }
+        return hurt;
+    }
+
+    @Override
+    public void die(DamageSource source) {
+        if (!level().isClientSide && !isRemoved() && !dead) {
+            voice.say(Situation.MUERTE);
+        }
+        super.die(source);
     }
 
     @Override
@@ -211,6 +238,7 @@ public class SaqueadorEntity extends PathfinderMob implements Enemy {
 
     /** Lo llama el arma al empezar a recargar (las voces llegan en la etapa 2). */
     public void onStartReload() {
+        voice.say(Situation.RECARGA);
     }
 
     /** El enemigo actual: el jugador en ALERTA, o si no, el mob que lo ataca o al que ataca (zombis). */
@@ -238,6 +266,10 @@ public class SaqueadorEntity extends PathfinderMob implements Enemy {
         int i = this.entityData.get(DATA_STATE);
         AwarenessState[] values = AwarenessState.values();
         return values[Math.max(0, Math.min(values.length - 1, i))];
+    }
+
+    public VoiceController voice() {
+        return voice;
     }
 
     public GunHandler gun() {

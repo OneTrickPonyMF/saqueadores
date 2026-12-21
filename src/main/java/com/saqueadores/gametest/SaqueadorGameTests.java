@@ -354,4 +354,72 @@ public class SaqueadorGameTests {
             removePlayer(h, p);
         });
     }
+
+    // ---------- Etapa 2a: voces y daño ----------
+
+    @GameTest(template = T, batch = "voz_contacto", timeoutTicks = 100)
+    public static void alertaSaysContacto(GameTestHelper h) {
+        SaqueadorEntity e = frozen(h, new BlockPos(2, 2, 2));
+        ServerPlayer p = survivalPlayer(h, new BlockPos(2, 2, 12));
+        e.awareness().hit(p.getUUID(), Perception.vec(p.position()));
+        h.succeedWhen(() -> {
+            h.assertTrue(e.voice().lastSituation().orElse(null) == com.saqueadores.voice.Situation.CONTACTO,
+                    "dijo " + e.voice().lastSituation());
+            removePlayer(h, p);
+        });
+    }
+
+    @GameTest(template = T)
+    public static void silentSituationDoesNothing(GameTestHelper h) {
+        SaqueadorEntity e = frozen(h, new BlockPos(4, 2, 4));
+        h.assertTrue(com.saqueadores.voice.VoiceCatalog.count(com.saqueadores.voice.Situation.SOSPECHA) == 0,
+                "la prueba supone que sospecha no tiene audios");
+        h.assertTrue(!e.voice().say(com.saqueadores.voice.Situation.SOSPECHA), "sonó una situación sin audios");
+        h.assertTrue(e.voice().lastSituation().isEmpty(), "dijo " + e.voice().lastSituation());
+        h.succeed();
+    }
+
+    @GameTest(template = T)
+    public static void voiceCooldownBlocksRepeat(GameTestHelper h) {
+        SaqueadorEntity e = frozen(h, new BlockPos(4, 2, 4));
+        h.assertTrue(e.voice().say(com.saqueadores.voice.Situation.CONTACTO), "no sonó la primera vez");
+        h.assertTrue(!e.voice().say(com.saqueadores.voice.Situation.CONTACTO), "sonó dos veces seguidas");
+        h.assertTrue(e.voice().timesSaid(com.saqueadores.voice.Situation.CONTACTO) == 1,
+                "veces " + e.voice().timesSaid(com.saqueadores.voice.Situation.CONTACTO));
+        h.succeed();
+    }
+
+    @GameTest(template = T)
+    public static void deathSaysMuerteNotHerido(GameTestHelper h) {
+        SaqueadorEntity e = frozen(h, new BlockPos(4, 2, 4));
+        e.hurt(h.getLevel().damageSources().generic(), 1000F);
+        h.assertTrue(e.voice().timesSaid(com.saqueadores.voice.Situation.MUERTE) == 1,
+                "muerte " + e.voice().timesSaid(com.saqueadores.voice.Situation.MUERTE));
+        h.assertTrue(e.voice().timesSaid(com.saqueadores.voice.Situation.HERIDO) == 0, "dijo herido al morir");
+        h.succeed();
+    }
+
+    @GameTest(template = T)
+    public static void saqueadorShotDamageHalved(GameTestHelper h) {
+        SaqueadorEntity e = frozen(h, new BlockPos(4, 2, 4));
+        Zombie z = h.spawn(EntityType.ZOMBIE, new BlockPos(8, 2, 4));
+        net.minecraft.world.damagesource.DamageSource src = h.getLevel().damageSources().generic();
+        com.tacz.guns.api.event.common.EntityHurtByGunEvent.Pre byRaider =
+                new com.tacz.guns.api.event.common.EntityHurtByGunEvent.Pre(z, z, e,
+                        new net.minecraft.resources.ResourceLocation("tacz", "glock_17"),
+                        new net.minecraft.resources.ResourceLocation("tacz", "glock_17"), 10F,
+                        org.apache.commons.lang3.tuple.Pair.of(src, src), true, 2.5F, LogicalSide.SERVER);
+        MinecraftForge.EVENT_BUS.post(byRaider);
+        h.assertTrue(Math.abs(byRaider.getBaseAmount() - 5F) < 1e-4, "daño base " + byRaider.getBaseAmount());
+        h.assertTrue(Math.abs(byRaider.getHeadshotMultiplier() - 1.5F) < 1e-4,
+                "multiplicador de cabeza " + byRaider.getHeadshotMultiplier());
+        com.tacz.guns.api.event.common.EntityHurtByGunEvent.Pre byZombie =
+                new com.tacz.guns.api.event.common.EntityHurtByGunEvent.Pre(z, e, z,
+                        new net.minecraft.resources.ResourceLocation("tacz", "glock_17"),
+                        new net.minecraft.resources.ResourceLocation("tacz", "glock_17"), 10F,
+                        org.apache.commons.lang3.tuple.Pair.of(src, src), true, 2.5F, LogicalSide.SERVER);
+        MinecraftForge.EVENT_BUS.post(byZombie);
+        h.assertTrue(Math.abs(byZombie.getBaseAmount() - 10F) < 1e-4, "cambió el daño de otro tirador");
+        h.succeed();
+    }
 }

@@ -46,6 +46,8 @@ public final class SaqueadoresConfig {
         public final ForgeConfigSpec.IntValue reactionMaxTicks;
         public final ForgeConfigSpec.IntValue magazines;
         public final ForgeConfigSpec.DoubleValue dropGunChance;
+        public final ForgeConfigSpec.DoubleValue damageMultiplier;
+        public final ForgeConfigSpec.DoubleValue headshotMultiplierMax;
 
         public final ForgeConfigSpec.ConfigValue<List<? extends String>> pistolas;
         public final ForgeConfigSpec.ConfigValue<List<? extends String>> subfusiles;
@@ -86,6 +88,8 @@ public final class SaqueadoresConfig {
             reactionMaxTicks = b.comment("Ticks máximos desde que te ve hasta el primer disparo").defineInRange("reaccionMax", 20, 0, 200);
             magazines = b.comment("Cargadores de repuesto con los que aparece").defineInRange("cargadores", 3, 0, 50);
             dropGunChance = b.comment("Probabilidad de soltar el arma al morir (con poca munición)").defineInRange("probSoltarArma", 0.25, 0.0, 1.0);
+            damageMultiplier = b.comment("Multiplicador del daño de los tiros de los saqueadores (1 = igual que un jugador)").defineInRange("danoSaqueadores", 0.5, 0.0, 10.0);
+            headshotMultiplierMax = b.comment("Tope del multiplicador de tiro a la cabeza de los saqueadores").defineInRange("multiplicadorCabezaMax", 1.5, 1.0, 10.0);
             pistolas = b.comment("Armas de TACZ por tipo (identificadores del pack)").defineListAllowEmpty("pistolas", List.of("tacz:glock_17", "tacz:m1911"), SaqueadoresConfig::isId);
             subfusiles = b.defineListAllowEmpty("subfusiles", List.of("tacz:ump45", "tacz:uzi"), SaqueadoresConfig::isId);
             escopetas = b.defineListAllowEmpty("escopetas", List.of("tacz:m870", "tacz:db_short"), SaqueadoresConfig::isId);

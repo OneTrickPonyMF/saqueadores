@@ -6,5 +6,16 @@
   "commands.saqueadores.estado.linea": "Raider %s blocks away: %s, suspicion %s, weapon %s",
   "saqueadores.estado.tranquilo": "calm",
   "saqueadores.estado.sospecha": "suspicious",
-  "saqueadores.estado.alerta": "alert"
+  "saqueadores.estado.alerta": "alert",
+  "subtitles.saqueadores.voz.charla": "Raider chatters",
+  "subtitles.saqueadores.voz.sospecha": "Raider grows suspicious",
+  "subtitles.saqueadores.voz.falsa_alarma": "Raider: false alarm",
+  "subtitles.saqueadores.voz.contacto": "Raider spots you",
+  "subtitles.saqueadores.voz.combate": "Raider shouts",
+  "subtitles.saqueadores.voz.recarga": "Raider reloads",
+  "subtitles.saqueadores.voz.granada": "Raider: grenade!",
+  "subtitles.saqueadores.voz.herido": "Raider hurts",
+  "subtitles.saqueadores.voz.companero_caido": "Raider: man down",
+  "subtitles.saqueadores.voz.muerte": "Raider dies",
+  "subtitles.saqueadores.voz.te_mato": "Raider gloats"
 }

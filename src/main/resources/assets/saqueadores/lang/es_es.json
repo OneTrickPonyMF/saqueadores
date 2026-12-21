@@ -6,5 +6,16 @@
   "commands.saqueadores.estado.linea": "Saqueador a %s bloques: %s, sospecha %s, arma %s",
   "saqueadores.estado.tranquilo": "tranquilo",
   "saqueadores.estado.sospecha": "sospecha",
-  "saqueadores.estado.alerta": "alerta"
+  "saqueadores.estado.alerta": "alerta",
+  "subtitles.saqueadores.voz.charla": "Saqueador charla",
+  "subtitles.saqueadores.voz.sospecha": "Saqueador sospecha",
+  "subtitles.saqueadores.voz.falsa_alarma": "Saqueador: falsa alarma",
+  "subtitles.saqueadores.voz.contacto": "Saqueador te descubre",
+  "subtitles.saqueadores.voz.combate": "Saqueador grita",
+  "subtitles.saqueadores.voz.recarga": "Saqueador recarga",
+  "subtitles.saqueadores.voz.granada": "Saqueador: ¡granada!",
+  "subtitles.saqueadores.voz.herido": "Saqueador herido",
+  "subtitles.saqueadores.voz.companero_caido": "Saqueador: compañero caído",
+  "subtitles.saqueadores.voz.muerte": "Saqueador muere",
+  "subtitles.saqueadores.voz.te_mato": "Saqueador festeja"
 }

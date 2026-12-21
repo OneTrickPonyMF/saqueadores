@@ -1,0 +1,98 @@
+{
+  "voz.muerte.1": {
+    "sounds": [
+      {
+        "name": "saqueadores:voz/muerte/1"
+      }
+    ],
+    "subtitle": "subtitles.saqueadores.voz.muerte"
+  },
+  "voz.muerte.2": {
+    "sounds": [
+      {
+        "name": "saqueadores:voz/muerte/2"
+      }
+    ],
+    "subtitle": "subtitles.saqueadores.voz.muerte"
+  },
+  "voz.contacto.1": {
+    "sounds": [
+      {
+        "name": "saqueadores:voz/contacto/1"
+      }
+    ],
+    "subtitle": "subtitles.saqueadores.voz.contacto"
+  },
+  "voz.contacto.2": {
+    "sounds": [
+      {
+        "name": "saqueadores:voz/contacto/2"
+      }
+    ],
+    "subtitle": "subtitles.saqueadores.voz.contacto"
+  },
+  "voz.contacto.3": {
+    "sounds": [
+      {
+        "name": "saqueadores:voz/contacto/3"
+      }
+    ],
+    "subtitle": "subtitles.saqueadores.voz.contacto"
+  },
+  "voz.contacto.4": {
+    "sounds": [
+      {
+        "name": "saqueadores:voz/contacto/4"
+      }
+    ],
+    "subtitle": "subtitles.saqueadores.voz.contacto"
+  },
+  "voz.contacto.5": {
+    "sounds": [
+      {
+        "name": "saqueadores:voz/contacto/5"
+      }
+    ],
+    "subtitle": "subtitles.saqueadores.voz.contacto"
+  },
+  "voz.contacto.6": {
+    "sounds": [
+      {
+        "name": "saqueadores:voz/contacto/6"
+      }
+    ],
+    "subtitle": "subtitles.saqueadores.voz.contacto"
+  },
+  "voz.combate.1": {
+    "sounds": [
+      {
+        "name": "saqueadores:voz/combate/1"
+      }
+    ],
+    "subtitle": "subtitles.saqueadores.voz.combate"
+  },
+  "voz.combate.2": {
+    "sounds": [
+      {
+        "name": "saqueadores:voz/combate/2"
+      }
+    ],
+    "subtitle": "subtitles.saqueadores.voz.combate"
+  },
+  "voz.combate.3": {
+    "sounds": [
+      {
+        "name": "saqueadores:voz/combate/3"
+      }
+    ],
+    "subtitle": "subtitles.saqueadores.voz.combate"
+  },
+  "voz.granada.1": {
+    "sounds": [
+      {
+        "name": "saqueadores:voz/granada/1"
+      }
+    ],
+    "subtitle": "subtitles.saqueadores.voz.granada"
+  }
+}

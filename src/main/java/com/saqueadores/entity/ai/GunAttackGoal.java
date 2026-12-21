@@ -101,7 +101,7 @@ public class GunAttackGoal extends Goal {
         double dist = mob.distanceTo(enemy);
         boolean moving = mob.getDeltaMovement().horizontalDistanceSqr() > 0.0025;
         int light = mob.level().getMaxLocalRawBrightness(enemy.blockPosition());
-        float inaccuracy = (float) (2.0 + 0.1 * dist + (moving ? 3.0 : 0.0) + (light < 7 ? 3.0 : 0.0));
+        float inaccuracy = (float) (3.0 + 0.15 * dist + (moving ? 4.0 : 0.0) + (light < 7 ? 3.0 : 0.0));
         ShootResult r = gun.tryShoot(enemy, inaccuracy);
         fireCooldown = nextDelay(r, gun);
     }

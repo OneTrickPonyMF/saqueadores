@@ -3,7 +3,7 @@
 Uso: python3 tools/gen_voces.py "<carpeta Voces Saqueadores>" [raíz del proyecto]
 
 La carpeta tiene una subcarpeta por situación ("4 - contacto", "9 - companero caido", ...). Cada audio (mp3, m4a,
-wav, ogg...) pasa a .ogg mono de 44,1 kHz, sin silencios al principio y al final y con volumen parejo.
+wav, ogg...) pasa a .ogg mono (los que empiezan con "_" se ignoran) de 44,1 kHz, sin silencios al principio y al final y con volumen parejo.
 """
 import json
 import os
@@ -43,7 +43,7 @@ for folder in sorted(os.listdir(src)):
     if sit not in counts:
         print("Carpeta ignorada (no es una situación):", folder)
         continue
-    files = sorted(f for f in os.listdir(path) if f.lower().endswith(EXTS))
+    files = sorted(f for f in os.listdir(path) if f.lower().endswith(EXTS) and not f.startswith("_"))
     out_dir = os.path.join(sound_dir, sit)
     os.makedirs(out_dir, exist_ok=True)
     for old in os.listdir(out_dir):

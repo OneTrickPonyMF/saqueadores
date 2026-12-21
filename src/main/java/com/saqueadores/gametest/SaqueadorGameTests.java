@@ -422,4 +422,32 @@ public class SaqueadorGameTests {
         h.assertTrue(Math.abs(byZombie.getBaseAmount() - 10F) < 1e-4, "cambió el daño de otro tirador");
         h.succeed();
     }
+
+    // ---------- Mochila con botín ----------
+
+    @GameTest(template = T, batch = "mochila")
+    public static void backpackLootHasAmmoAndCommonItems(GameTestHelper h) {
+        SaqueadorEntity e = frozen(h, new BlockPos(4, 2, 4));
+        equipGlock(h, e);
+        List<ItemStack> loot = com.saqueadores.loot.BackpackLoot.generate(h.getLevel(), e);
+        long ammo = loot.stream().filter(s -> {
+            net.minecraft.resources.ResourceLocation id = net.minecraftforge.registries.ForgeRegistries.ITEMS.getKey(s.getItem());
+            return id != null && id.getNamespace().equals("tacz") && id.getPath().equals("ammo");
+        }).mapToInt(ItemStack::getCount).sum();
+        long common = loot.stream().filter(s -> {
+            net.minecraft.resources.ResourceLocation id = net.minecraftforge.registries.ForgeRegistries.ITEMS.getKey(s.getItem());
+            return id != null && id.getNamespace().equals("minecraft");
+        }).count();
+        h.assertTrue(ammo >= e.gun().magSize(), "balas: " + ammo + " de " + loot);
+        h.assertTrue(common >= 2, "cosas comunes: " + common + " de " + loot);
+        h.succeed();
+    }
+
+    @GameTest(template = T, batch = "mochila")
+    public static void backpackOnlyWithSophisticatedBackpacks(GameTestHelper h) {
+        boolean installed = net.minecraftforge.fml.ModList.get().isLoaded("sophisticatedbackpacks");
+        ItemStack back = com.saqueadores.loot.BackpackLoot.createBackpack(h.getLevel().random);
+        h.assertTrue(back.isEmpty() != installed, "mochila " + back + " con Sophisticated Backpacks instalado: " + installed);
+        h.succeed();
+    }
 }

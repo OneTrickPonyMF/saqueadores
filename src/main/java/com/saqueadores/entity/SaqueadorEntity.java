@@ -9,6 +9,7 @@ import com.saqueadores.entity.ai.GunAttackGoal;
 import com.saqueadores.entity.ai.InvestigateGoal;
 import com.saqueadores.entity.ai.PatrolGoal;
 import com.saqueadores.entity.ai.SearchGoal;
+import com.saqueadores.loot.BackpackLoot;
 import com.saqueadores.tacz.GunHandler;
 import com.saqueadores.tacz.WeaponClass;
 import com.saqueadores.tacz.WeaponLoadout;
@@ -74,6 +75,7 @@ public class SaqueadorEntity extends PathfinderMob implements Enemy {
         }
         this.xpReward = 10;
         setDropChance(EquipmentSlot.MAINHAND, 0.0F);
+        setDropChance(EquipmentSlot.CHEST, 0.0F);
         if (!level.isClientSide) {
             AttributeInstance hp = getAttribute(Attributes.MAX_HEALTH);
             if (hp != null) {
@@ -125,6 +127,9 @@ public class SaqueadorEntity extends PathfinderMob implements Enemy {
         setVariant(getRandom().nextInt(VARIANTS));
         home = blockPosition();
         equipLoadout();
+        if (getRandom().nextDouble() < SaqueadoresConfig.COMMON.backpackChance.get()) {
+            setItemSlot(EquipmentSlot.CHEST, BackpackLoot.createBackpack(getRandom()));
+        }
         return result;
     }
 
@@ -190,6 +195,19 @@ public class SaqueadorEntity extends PathfinderMob implements Enemy {
     protected void dropCustomDeathLoot(DamageSource source, int looting, boolean recentlyHit) {
         super.dropCustomDeathLoot(source, looting, recentlyHit);
         dropGunOnDeath(SaqueadoresConfig.COMMON.dropGunChance.get());
+        dropBackpack();
+    }
+
+    /** Suelta la mochila que lleva, llena de botín. */
+    public void dropBackpack() {
+        ItemStack back = getItemBySlot(EquipmentSlot.CHEST);
+        if (!BackpackLoot.isBackpack(back) || !(level() instanceof net.minecraft.server.level.ServerLevel server)) {
+            return;
+        }
+        ItemStack copy = back.copy();
+        BackpackLoot.fill(server, this, copy);
+        setItemSlot(EquipmentSlot.CHEST, ItemStack.EMPTY);
+        spawnAtLocation(copy);
     }
 
     /** Con la probabilidad dada, suelta el arma con a lo sumo un tercio de cargador. */

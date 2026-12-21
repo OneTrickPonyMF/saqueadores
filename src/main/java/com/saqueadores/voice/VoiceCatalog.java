@@ -9,7 +9,7 @@ public final class VoiceCatalog {
             Map.entry(Situation.SOSPECHA, 0),
             Map.entry(Situation.FALSA_ALARMA, 0),
             Map.entry(Situation.CONTACTO, 6),
-            Map.entry(Situation.COMBATE, 3),
+            Map.entry(Situation.COMBATE, 2),
             Map.entry(Situation.RECARGA, 0),
             Map.entry(Situation.GRANADA, 1),
             Map.entry(Situation.HERIDO, 0),

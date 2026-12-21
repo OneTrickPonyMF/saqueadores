@@ -79,14 +79,6 @@
     ],
     "subtitle": "subtitles.saqueadores.voz.combate"
   },
-  "voz.combate.3": {
-    "sounds": [
-      {
-        "name": "saqueadores:voz/combate/3"
-      }
-    ],
-    "subtitle": "subtitles.saqueadores.voz.combate"
-  },
   "voz.granada.1": {
     "sounds": [
       {

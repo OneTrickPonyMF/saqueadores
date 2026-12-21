@@ -46,6 +46,9 @@ public final class SaqueadoresConfig {
         public final ForgeConfigSpec.IntValue reactionMaxTicks;
         public final ForgeConfigSpec.IntValue magazines;
         public final ForgeConfigSpec.DoubleValue dropGunChance;
+        public final ForgeConfigSpec.DoubleValue backpackChance;
+        public final ForgeConfigSpec.DoubleValue attachmentChance;
+        public final ForgeConfigSpec.DoubleValue extraGunChance;
         public final ForgeConfigSpec.DoubleValue damageMultiplier;
         public final ForgeConfigSpec.DoubleValue headshotMultiplierMax;
 
@@ -88,6 +91,9 @@ public final class SaqueadoresConfig {
             reactionMaxTicks = b.comment("Ticks máximos desde que te ve hasta el primer disparo").defineInRange("reaccionMax", 20, 0, 200);
             magazines = b.comment("Cargadores de repuesto con los que aparece").defineInRange("cargadores", 3, 0, 50);
             dropGunChance = b.comment("Probabilidad de soltar el arma al morir (con poca munición)").defineInRange("probSoltarArma", 0.25, 0.0, 1.0);
+            backpackChance = b.comment("Probabilidad de aparecer con mochila de Sophisticated Backpacks (si está instalado)").defineInRange("probMochila", 0.7, 0.0, 1.0);
+            attachmentChance = b.comment("Probabilidad de que la mochila tenga un accesorio de arma").defineInRange("probAccesorio", 0.10, 0.0, 1.0);
+            extraGunChance = b.comment("Probabilidad de que la mochila tenga un arma extra (descargada)").defineInRange("probArmaExtra", 0.04, 0.0, 1.0);
             damageMultiplier = b.comment("Multiplicador del daño de los tiros de los saqueadores (1 = igual que un jugador)").defineInRange("danoSaqueadores", 0.5, 0.0, 10.0);
             headshotMultiplierMax = b.comment("Tope del multiplicador de tiro a la cabeza de los saqueadores").defineInRange("multiplicadorCabezaMax", 1.5, 1.0, 10.0);
             pistolas = b.comment("Armas de TACZ por tipo (identificadores del pack)").defineListAllowEmpty("pistolas", List.of("tacz:glock_17", "tacz:m1911"), SaqueadoresConfig::isId);

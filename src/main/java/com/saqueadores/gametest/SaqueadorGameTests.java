@@ -124,7 +124,7 @@ public class SaqueadorGameTests {
 
     // ---------- Tarea 4: entidad ----------
 
-    @GameTest(template = T)
+    @GameTest(template = T, batch = "entidad")
     public static void spawnsTranquiloWith24Hp(GameTestHelper h) {
         BlockPos rel = new BlockPos(4, 2, 4);
         SaqueadorEntity e = h.spawn(ModEntities.SAQUEADOR.get(), rel);
@@ -135,7 +135,7 @@ public class SaqueadorGameTests {
         });
     }
 
-    @GameTest(template = T)
+    @GameTest(template = T, batch = "entidad")
     public static void nbtRoundTrip(GameTestHelper h) {
         SaqueadorEntity e = h.spawn(ModEntities.SAQUEADOR.get(), new BlockPos(4, 2, 4));
         e.setVariant(2);
@@ -154,7 +154,7 @@ public class SaqueadorGameTests {
         h.succeed();
     }
 
-    @GameTest(template = T)
+    @GameTest(template = T, batch = "entidad")
     public static void commandSpawnsThree(GameTestHelper h) {
         Vec3 abs = h.absoluteVec(new Vec3(8, 2, 3));
         CommandSourceStack src = h.getLevel().getServer().createCommandSourceStack()
@@ -168,7 +168,7 @@ public class SaqueadorGameTests {
 
     // ---------- Tarea 5: armas de TACZ ----------
 
-    @GameTest(template = T)
+    @GameTest(template = T, batch = "armas")
     public static void spawnedHoldsLoadedTaczGun(GameTestHelper h) {
         SaqueadorEntity e = h.spawn(ModEntities.SAQUEADOR.get(), new BlockPos(4, 2, 4));
         e.equipLoadout();
@@ -180,7 +180,7 @@ public class SaqueadorGameTests {
         h.succeed();
     }
 
-    @GameTest(template = T)
+    @GameTest(template = T, batch = "armas")
     public static void unknownIdsFallBackToSword(GameTestHelper h) {
         SaqueadorEntity e = h.spawn(ModEntities.SAQUEADOR.get(), new BlockPos(4, 2, 4));
         ItemStack stack = WeaponLoadout.create(e.getRandom(), List.of("tacz:no_existe"));
@@ -190,7 +190,7 @@ public class SaqueadorGameTests {
         h.succeed();
     }
 
-    @GameTest(template = T)
+    @GameTest(template = T, batch = "armas")
     public static void dropsGunOnDeathWhenChanceIsOne(GameTestHelper h) {
         SaqueadorEntity e = h.spawn(ModEntities.SAQUEADOR.get(), new BlockPos(4, 2, 4));
         equipGlock(h, e);
@@ -231,7 +231,7 @@ public class SaqueadorGameTests {
         });
     }
 
-    @GameTest(template = T, timeoutTicks = 200)
+    @GameTest(template = T, batch = "armas", timeoutTicks = 200)
     public static void reloadsAfterEmpty(GameTestHelper h) {
         SaqueadorEntity e = frozen(h, new BlockPos(4, 2, 4));
         equipGlock(h, e);
@@ -369,7 +369,7 @@ public class SaqueadorGameTests {
         });
     }
 
-    @GameTest(template = T)
+    @GameTest(template = T, batch = "voces")
     public static void silentSituationDoesNothing(GameTestHelper h) {
         SaqueadorEntity e = frozen(h, new BlockPos(4, 2, 4));
         h.assertTrue(com.saqueadores.voice.VoiceCatalog.count(com.saqueadores.voice.Situation.SOSPECHA) == 0,
@@ -379,7 +379,7 @@ public class SaqueadorGameTests {
         h.succeed();
     }
 
-    @GameTest(template = T)
+    @GameTest(template = T, batch = "voces")
     public static void voiceCooldownBlocksRepeat(GameTestHelper h) {
         SaqueadorEntity e = frozen(h, new BlockPos(4, 2, 4));
         h.assertTrue(e.voice().say(com.saqueadores.voice.Situation.CONTACTO), "no sonó la primera vez");
@@ -399,7 +399,7 @@ public class SaqueadorGameTests {
         h.succeed();
     }
 
-    @GameTest(template = T)
+    @GameTest(template = T, batch = "voces")
     public static void saqueadorShotDamageHalved(GameTestHelper h) {
         SaqueadorEntity e = frozen(h, new BlockPos(4, 2, 4));
         Zombie z = h.spawn(EntityType.ZOMBIE, new BlockPos(8, 2, 4));

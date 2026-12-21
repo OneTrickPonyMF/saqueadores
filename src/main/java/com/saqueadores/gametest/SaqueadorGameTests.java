@@ -318,7 +318,7 @@ public class SaqueadorGameTests {
         });
     }
 
-    @GameTest(template = T, timeoutTicks = 100)
+    @GameTest(template = T, batch = "ruido", timeoutTicks = 100)
     public static void gunshotNoiseMakesSospecha(GameTestHelper h) {
         SaqueadorEntity e = frozen(h, new BlockPos(4, 2, 4));
         Zombie shooter = EntityType.ZOMBIE.create(h.getLevel());
@@ -389,7 +389,7 @@ public class SaqueadorGameTests {
         h.succeed();
     }
 
-    @GameTest(template = T)
+    @GameTest(template = T, batch = "muerte")
     public static void deathSaysMuerteNotHerido(GameTestHelper h) {
         SaqueadorEntity e = frozen(h, new BlockPos(4, 2, 4));
         e.hurt(h.getLevel().damageSources().generic(), 1000F);

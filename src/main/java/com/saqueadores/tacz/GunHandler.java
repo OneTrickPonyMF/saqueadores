@@ -25,6 +25,8 @@ public final class GunHandler {
     private int reloadTicksLeft = -1;
     private boolean drawn;
     private WeaponClass weaponClass = WeaponClass.PISTOLA;
+    private int shotsFired;
+    private ShootResult lastResult = ShootResult.UNKNOWN_FAIL;
 
     public GunHandler(SaqueadorEntity owner) {
         this.owner = owner;
@@ -146,6 +148,10 @@ public final class GunHandler {
         final float fp = pitch;
         final float fy = yaw;
         ShootResult r = op.shoot(() -> fp, () -> fy);
+        lastResult = r;
+        if (r == ShootResult.SUCCESS) {
+            shotsFired++;
+        }
         switch (r) {
             case NOT_DRAW -> op.draw(owner::getMainHandItem);
             case NO_AMMO -> startReload();
@@ -153,6 +159,15 @@ public final class GunHandler {
             default -> { }
         }
         return r;
+    }
+
+    /** Disparos que salieron (para pruebas y diagnóstico). */
+    public int shotsFired() {
+        return shotsFired;
+    }
+
+    public ShootResult lastResult() {
+        return lastResult;
     }
 
     /** El saqueador cambió de arma o se cargó del disco: TACZ tiene que volver a sacarla. */

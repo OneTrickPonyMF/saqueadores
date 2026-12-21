@@ -319,7 +319,13 @@ public class SaqueadorGameTests {
         float start = p.getHealth();
         e.awareness().hit(p.getUUID(), Perception.vec(p.position()));
         h.succeedWhen(() -> {
-            h.assertTrue(p.getHealth() < start || !p.isAlive(), "vida del jugador " + p.getHealth());
+            h.assertTrue(p.getHealth() < start || !p.isAlive(), "vida del jugador " + p.getHealth()
+                    + ", estado " + e.state() + ", enemigo " + e.currentEnemy()
+                    + ", ve " + (e.currentEnemy() != null && e.getSensing().hasLineOfSight(e.currentEnemy()))
+                    + ", disparos " + e.gun().shotsFired() + ", último " + e.gun().lastResult()
+                    + ", munición " + e.gun().currentAmmo() + "+" + e.gun().magazines()
+                    + ", dificultad " + h.getLevel().getDifficulty()
+                    + ", invulnerable " + p.isInvulnerable() + "/" + p.getAbilities().invulnerable);
             removePlayer(h, p);
         });
     }

@@ -18,7 +18,6 @@ public final class VoiceController {
     private static final double GROUP_RADIUS = 16;
 
     private final SaqueadorEntity owner;
-    private final Map<Situation, Integer> lastIndex = new EnumMap<>(Situation.class);
     private final Map<Situation, Long> lastTime = new EnumMap<>(Situation.class);
     private final Map<Situation, Integer> timesSaid = new EnumMap<>(Situation.class);
     private long busyUntil = Long.MIN_VALUE / 2;
@@ -40,13 +39,12 @@ public final class VoiceController {
         };
     }
 
-    /** Intenta decir algo de la situación. Devuelve true si sonó. */
+    /**
+     * Intenta decir algo de la situación. Devuelve true si lo mandó a sonar (si el paquete de voces no tiene audios
+     * para esa situación, los jugadores no oyen nada).
+     */
     public boolean say(Situation s) {
         if (owner.level().isClientSide) {
-            return false;
-        }
-        int count = VoiceCatalog.count(s);
-        if (count == 0) {
             return false;
         }
         long now = owner.level().getGameTime();
@@ -62,11 +60,9 @@ public final class VoiceController {
                 return false;
             }
         }
-        int idx = VoiceRules.pickIndex(count, lastIndex.getOrDefault(s, -1), owner.getRandom()::nextInt);
         float volume = s.loud() ? 2.0F : 1.6F;
-        owner.level().playSound(null, owner.getX(), owner.getEyeY(), owner.getZ(), ModSounds.voice(s, idx),
+        owner.level().playSound(null, owner.getX(), owner.getEyeY(), owner.getZ(), ModSounds.voice(s),
                 SoundSource.HOSTILE, volume, pitch());
-        lastIndex.put(s, idx);
         lastTime.put(s, now);
         timesSaid.merge(s, 1, Integer::sum);
         busyUntil = now + SPEAKING_TICKS;
@@ -128,9 +124,6 @@ public final class VoiceController {
     }
 
     private boolean grenadeNearby() {
-        if (VoiceCatalog.count(Situation.GRANADA) == 0) {
-            return false;
-        }
         for (Entity e : owner.level().getEntities(owner, owner.getBoundingBox().inflate(8))) {
             var key = net.minecraftforge.registries.ForgeRegistries.ENTITY_TYPES.getKey(e.getType());
             if (key != null && key.getPath().contains("grenade")) {

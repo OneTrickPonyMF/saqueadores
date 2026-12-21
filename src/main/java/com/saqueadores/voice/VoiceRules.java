@@ -2,7 +2,6 @@ package com.saqueadores.voice;
 
 import com.saqueadores.awareness.AwarenessState;
 import java.util.Optional;
-import java.util.function.IntUnaryOperator;
 
 /** Reglas de las voces que no dependen de Minecraft. */
 public final class VoiceRules {
@@ -23,26 +22,6 @@ public final class VoiceRules {
             return Optional.of(Situation.FALSA_ALARMA);
         }
         return Optional.empty();
-    }
-
-    /**
-     * Elige qué audio reproducir: al azar, sin repetir el anterior si hay más de uno.
-     *
-     * @param rnd recibe n y devuelve un número en [0, n)
-     * @return índice en [0, count), o -1 si no hay audios
-     */
-    public static int pickIndex(int count, int last, IntUnaryOperator rnd) {
-        if (count <= 0) {
-            return -1;
-        }
-        if (count == 1) {
-            return 0;
-        }
-        if (last < 0 || last >= count) {
-            return rnd.applyAsInt(count);
-        }
-        int i = rnd.applyAsInt(count - 1);
-        return i >= last ? i + 1 : i;
     }
 
     /** Pasó la espera desde la última vez. */

@@ -370,16 +370,6 @@ public class SaqueadorGameTests {
     }
 
     @GameTest(template = T, batch = "voces")
-    public static void silentSituationDoesNothing(GameTestHelper h) {
-        SaqueadorEntity e = frozen(h, new BlockPos(4, 2, 4));
-        h.assertTrue(com.saqueadores.voice.VoiceCatalog.count(com.saqueadores.voice.Situation.SOSPECHA) == 0,
-                "la prueba supone que sospecha no tiene audios");
-        h.assertTrue(!e.voice().say(com.saqueadores.voice.Situation.SOSPECHA), "sonó una situación sin audios");
-        h.assertTrue(e.voice().lastSituation().isEmpty(), "dijo " + e.voice().lastSituation());
-        h.succeed();
-    }
-
-    @GameTest(template = T, batch = "voces")
     public static void voiceCooldownBlocksRepeat(GameTestHelper h) {
         SaqueadorEntity e = frozen(h, new BlockPos(4, 2, 4));
         h.assertTrue(e.voice().say(com.saqueadores.voice.Situation.CONTACTO), "no sonó la primera vez");

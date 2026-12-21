@@ -53,6 +53,10 @@ public class SaqueadorGameTests {
 
     /** Jugador de supervivencia real, en la lista de jugadores, parado en la posición relativa dada. */
     private static ServerPlayer survivalPlayer(GameTestHelper h, BlockPos rel) {
+        return testPlayer(h, rel, false);
+    }
+
+    private static ServerPlayer testPlayer(GameTestHelper h, BlockPos rel, boolean creative) {
         ServerLevel level = h.getLevel();
         ServerPlayer p = new ServerPlayer(level.getServer(), level,
                 new GameProfile(UUID.randomUUID(), "prueba" + PLAYERS.incrementAndGet())) {
@@ -63,14 +67,14 @@ public class SaqueadorGameTests {
 
             @Override
             public boolean isCreative() {
-                return false;
+                return creative;
             }
         };
         Connection connection = new Connection(PacketFlow.SERVERBOUND);
         EmbeddedChannel channel = new EmbeddedChannel(connection);
         channel.attr(Connection.ATTRIBUTE_PROTOCOL).set(ConnectionProtocol.PLAY);
         level.getServer().getPlayerList().placeNewPlayer(connection, p);
-        p.setGameMode(GameType.SURVIVAL);
+        p.setGameMode(creative ? GameType.CREATIVE : GameType.SURVIVAL);
         Vec3 abs = h.absoluteVec(Vec3.atBottomCenterOf(rel));
         p.teleportTo(level, abs.x, abs.y, abs.z, 0F, 0F);
         return p;
@@ -109,7 +113,8 @@ public class SaqueadorGameTests {
                 : h.getLevel().getBlockState(hit.getBlockPos()) + " en " + hit.getBlockPos();
         return " | saqueador " + e.blockPosition() + " mira " + Math.round(e.getYHeadRot()) + "°, jugador "
                 + p.blockPosition() + " (" + p.level().dimension().location() + ", vivo " + p.isAlive()
-                + "), tapa: " + what;
+                + "), tapa: " + what + ", luz " + h.getLevel().getMaxLocalRawBrightness(p.blockPosition())
+                + ", sospecha " + Math.round(e.awareness().suspicion(p.getUUID()));
     }
 
     // ---------- Tarea 4: entidad ----------
@@ -248,10 +253,12 @@ public class SaqueadorGameTests {
         day(h);
         SaqueadorEntity e = frozen(h, new BlockPos(2, 2, 2));
         ServerPlayer p = survivalPlayer(h, new BlockPos(2, 2, 12));
-        h.succeedWhen(() -> {
-            h.assertTrue(e.state() == AwarenessState.ALERTA, "estado " + e.state() + sight(h, e, p));
-            h.assertTrue(e.awareness().target().map(p.getUUID()::equals).orElse(false), "objetivo equivocado");
+        h.runAfterDelay(120, () -> {
+            String info = sight(h, e, p);
             removePlayer(h, p);
+            h.assertTrue(e.state() == AwarenessState.ALERTA, "estado " + e.state() + info);
+            h.assertTrue(e.awareness().target().map(p.getUUID()::equals).orElse(false), "objetivo equivocado");
+            h.succeed();
         });
     }
 
@@ -284,10 +291,8 @@ public class SaqueadorGameTests {
     public static void creativeIgnored(GameTestHelper h) {
         day(h);
         SaqueadorEntity e = frozen(h, new BlockPos(2, 2, 2));
-        ServerPlayer p = survivalPlayer(h, new BlockPos(2, 2, 12));
-        p.setGameMode(GameType.CREATIVE);
-        h.assertTrue(!Perception.isValidTarget(p) || p.isCreative() || p.getAbilities().instabuild,
-                "el jugador de prueba no quedó en creativo");
+        ServerPlayer p = testPlayer(h, new BlockPos(2, 2, 12), true);
+        h.assertTrue(!Perception.isValidTarget(p), "el jugador creativo cuenta como objetivo");
         h.runAfterDelay(100, () -> {
             removePlayer(h, p);
             h.assertTrue(e.state() == AwarenessState.TRANQUILO, "estado " + e.state());

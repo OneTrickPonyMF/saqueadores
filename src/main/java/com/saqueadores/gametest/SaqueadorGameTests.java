@@ -104,6 +104,11 @@ public class SaqueadorGameTests {
         h.getLevel().setDayTime(6000);
     }
 
+    /** Pone luz de bloque sobre el jugador: el servidor de pruebas no siempre tiene luz del cielo en la plantilla. */
+    private static void lightUp(GameTestHelper h, BlockPos playerRel) {
+        h.setBlock(playerRel.above(2), net.minecraft.world.level.block.Blocks.GLOWSTONE);
+    }
+
     /** Qué tapa la vista entre el saqueador y el jugador (para los mensajes de error). */
     private static String sight(GameTestHelper h, SaqueadorEntity e, ServerPlayer p) {
         net.minecraft.world.phys.BlockHitResult hit = h.getLevel().clip(new net.minecraft.world.level.ClipContext(
@@ -252,6 +257,7 @@ public class SaqueadorGameTests {
     public static void seesPlayerInFront(GameTestHelper h) {
         day(h);
         SaqueadorEntity e = frozen(h, new BlockPos(2, 2, 2));
+        lightUp(h, new BlockPos(2, 2, 12));
         ServerPlayer p = survivalPlayer(h, new BlockPos(2, 2, 12));
         h.runAfterDelay(120, () -> {
             String info = sight(h, e, p);

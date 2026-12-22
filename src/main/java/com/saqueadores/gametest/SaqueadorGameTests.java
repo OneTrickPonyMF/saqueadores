@@ -700,6 +700,7 @@ public class SaqueadorGameTests {
     }
 
     // ---------- Etapa 4: campamentos ----------
+    // En las pruebas la plantilla queda un bloque más arriba (y del archivo + 1).
 
     private static List<SaqueadorEntity> campMembers(GameTestHelper h, BlockPos core) {
         return h.getLevel().getEntitiesOfClass(SaqueadorEntity.class, new AABB(core).inflate(48),
@@ -725,7 +726,7 @@ public class SaqueadorGameTests {
 
     @GameTest(template = "campamento/casa_barricada", batch = "campamento_gente", timeoutTicks = 200)
     public static void campSpawnsPeopleAndRecordsChests(GameTestHelper h) {
-        BlockPos core = h.absolutePos(new BlockPos(8, 0, 12));
+        BlockPos core = h.absolutePos(new BlockPos(8, 1, 12));
         h.succeedWhen(() -> {
             com.saqueadores.camp.CampRegistry.Camp c = camp(h, core);
             h.assertTrue(c != null && c.initialized, "el campamento no se inició");
@@ -742,7 +743,7 @@ public class SaqueadorGameTests {
 
     @GameTest(template = "campamento/control_ruta", batch = "campamento_reaparece", timeoutTicks = 200)
     public static void emptyCampRespawnsAfterDaysAndRefillsChests(GameTestHelper h) {
-        BlockPos core = h.absolutePos(new BlockPos(8, 0, 13));
+        BlockPos core = h.absolutePos(new BlockPos(8, 1, 13));
         h.runAfterDelay(40, () -> {
             com.saqueadores.camp.CampRegistry.Camp c = camp(h, core);
             h.assertTrue(c != null && c.initialized, "el campamento no se inició");
@@ -771,11 +772,11 @@ public class SaqueadorGameTests {
 
     @GameTest(template = "campamento/estacion_servicio", batch = "campamento_cama", timeoutTicks = 200)
     public static void bedInCampStopsRespawn(GameTestHelper h) {
-        BlockPos core = h.absolutePos(new BlockPos(8, 0, 13));
+        BlockPos core = h.absolutePos(new BlockPos(8, 1, 13));
         h.runAfterDelay(40, () -> {
             com.saqueadores.camp.CampRegistry.Camp c = camp(h, core);
             h.assertTrue(c != null && c.initialized, "el campamento no se inició");
-            h.setBlock(new BlockPos(3, 1, 7), net.minecraft.world.level.block.Blocks.RED_BED);
+            h.setBlock(new BlockPos(3, 2, 7), net.minecraft.world.level.block.Blocks.RED_BED);
             emptyAndAge(h, core);
             com.saqueadores.camp.CampManager.check(h.getLevel(), core, coreEntity(h, core));
             h.assertTrue(c.alive == 0, "volvió la gente con una cama en el campamento: " + c.alive);

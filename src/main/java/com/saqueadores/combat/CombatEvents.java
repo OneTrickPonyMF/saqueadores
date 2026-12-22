@@ -29,6 +29,14 @@ public final class CombatEvents {
         }
     }
 
+    /** Golpe cuerpo a cuerpo de un saqueador (el que golpea es el saqueador mismo, no una bala). */
+    @SubscribeEvent
+    public static void onMeleeHurt(net.minecraftforge.event.entity.living.LivingHurtEvent event) {
+        if (event.getSource().getDirectEntity() instanceof SaqueadorEntity) {
+            event.setAmount((float) (event.getAmount() * SaqueadoresConfig.COMMON.meleeDamageMultiplier.get()));
+        }
+    }
+
     @SubscribeEvent
     public static void onDeath(LivingDeathEvent event) {
         LivingEntity victim = event.getEntity();

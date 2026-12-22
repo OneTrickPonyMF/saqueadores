@@ -130,7 +130,7 @@ public class SaqueadorEntity extends PathfinderMob implements Enemy {
                 .add(Attributes.MOVEMENT_SPEED, 0.28)
                 .add(Attributes.FOLLOW_RANGE, 64.0)
                 .add(Attributes.ARMOR, 2.0)
-                .add(Attributes.ATTACK_DAMAGE, 4.0);
+                .add(Attributes.ATTACK_DAMAGE, 1.0);
     }
 
     @Override
@@ -174,9 +174,13 @@ public class SaqueadorEntity extends PathfinderMob implements Enemy {
         return result;
     }
 
-    /** Le da un arma de TACZ al azar según la configuración (o espada si ninguna existe). */
+    /** Le da un arma al azar según los pesos de la configuración (de fuego de TACZ o cuerpo a cuerpo). */
     public void equipLoadout() {
-        WeaponClass c = WeaponLoadout.randomClass(getRandom());
+        equipLoadout(WeaponLoadout.randomClass(getRandom()));
+    }
+
+    /** Le da un arma del tipo indicado. */
+    public void equipLoadout(WeaponClass c) {
         ItemStack stack = WeaponLoadout.create(getRandom(), c);
         gun.equip(stack, c, SaqueadoresConfig.COMMON.magazines.get());
     }
@@ -440,9 +444,13 @@ public class SaqueadorEntity extends PathfinderMob implements Enemy {
         spawnAtLocation(copy);
     }
 
-    /** Con la probabilidad dada, suelta el arma con a lo sumo un tercio de cargador. */
+    /** Con la probabilidad dada, suelta el arma: la de fuego con a lo sumo un tercio de cargador. */
     public void dropGunOnDeath(double chance) {
-        if (!gun.hasGun() || getRandom().nextDouble() >= chance) {
+        if (getMainHandItem().isEmpty() || getRandom().nextDouble() >= chance) {
+            return;
+        }
+        if (!gun.hasGun()) {
+            spawnAtLocation(getMainHandItem().copy());
             return;
         }
         ItemStack copy = gun.stack().copy();

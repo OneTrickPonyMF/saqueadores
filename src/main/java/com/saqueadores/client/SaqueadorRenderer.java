@@ -35,7 +35,8 @@ public class SaqueadorRenderer extends HumanoidMobRenderer<SaqueadorEntity, Play
                        int light) {
         PlayerModel<SaqueadorEntity> model = getModel();
         boolean armed = !entity.getMainHandItem().isEmpty();
-        model.rightArmPose = entity.isAggressive() && armed
+        boolean gun = com.tacz.guns.api.item.IGun.getIGunOrNull(entity.getMainHandItem()) != null;
+        model.rightArmPose = entity.isAggressive() && gun
                 ? HumanoidModel.ArmPose.BOW_AND_ARROW
                 : (armed ? HumanoidModel.ArmPose.ITEM : HumanoidModel.ArmPose.EMPTY);
         model.leftArmPose = HumanoidModel.ArmPose.EMPTY;

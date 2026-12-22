@@ -84,6 +84,14 @@ public final class SaqueadoresConfig {
         public final ForgeConfigSpec.IntValue indicatorRange;
         public final ForgeConfigSpec.DoubleValue indicatorAlertSeconds;
 
+        public final ForgeConfigSpec.IntValue weightPistola;
+        public final ForgeConfigSpec.IntValue weightSubfusil;
+        public final ForgeConfigSpec.IntValue weightEscopeta;
+        public final ForgeConfigSpec.IntValue weightRifle;
+        public final ForgeConfigSpec.IntValue weightMelee;
+        public final ForgeConfigSpec.DoubleValue meleeDamageMultiplier;
+        public final ForgeConfigSpec.ConfigValue<List<? extends String>> cuerpoACuerpo;
+
         public final ForgeConfigSpec.ConfigValue<List<? extends String>> pistolas;
         public final ForgeConfigSpec.ConfigValue<List<? extends String>> subfusiles;
         public final ForgeConfigSpec.ConfigValue<List<? extends String>> escopetas;
@@ -149,6 +157,15 @@ public final class SaqueadoresConfig {
             extraGunChance = b.comment("Probabilidad de que la mochila tenga un arma extra (descargada)").defineInRange("probArmaExtra", 0.04, 0.0, 1.0);
             damageMultiplier = b.comment("Multiplicador del daño de los tiros de los saqueadores (1 = igual que un jugador)").defineInRange("danoSaqueadores", 0.5, 0.0, 10.0);
             headshotMultiplierMax = b.comment("Tope del multiplicador de tiro a la cabeza de los saqueadores").defineInRange("multiplicadorCabezaMax", 1.5, 1.0, 10.0);
+            weightMelee = b.comment("Probabilidad relativa de cada tipo de arma al aparecer (se suman y se reparte)").defineInRange("pesoCuerpoACuerpo", 40, 0, 1000);
+            weightEscopeta = b.defineInRange("pesoEscopeta", 25, 0, 1000);
+            weightPistola = b.defineInRange("pesoPistola", 20, 0, 1000);
+            weightSubfusil = b.defineInRange("pesoSubfusil", 10, 0, 1000);
+            weightRifle = b.defineInRange("pesoRifle", 5, 0, 1000);
+            meleeDamageMultiplier = b.comment("Multiplicador del daño cuerpo a cuerpo de los saqueadores (1 = como un jugador con esa arma)").defineInRange("danoCuerpoACuerpo", 0.75, 0.0, 10.0);
+            cuerpoACuerpo = b.comment("Armas cuerpo a cuerpo: ids de items, o armas de LR Tactical (lrtactical:dagger, lrtactical:karambit, lrtactical:baseball_bat). Las que no existan se saltean.")
+                    .defineListAllowEmpty("cuerpoACuerpo", List.of("lrtactical:dagger", "lrtactical:karambit", "lrtactical:baseball_bat",
+                            "farmersdelight:iron_knife", "farmersdelight:flint_knife", "minecraft:stone_axe", "minecraft:iron_axe"), SaqueadoresConfig::isId);
             pistolas = b.comment("Armas de TACZ por tipo (identificadores del pack)").defineListAllowEmpty("pistolas", List.of("tacz:glock_17", "tacz:m1911"), SaqueadoresConfig::isId);
             subfusiles = b.defineListAllowEmpty("subfusiles", List.of("tacz:ump45", "tacz:uzi"), SaqueadoresConfig::isId);
             escopetas = b.defineListAllowEmpty("escopetas", List.of("tacz:m870", "tacz:db_short"), SaqueadoresConfig::isId);

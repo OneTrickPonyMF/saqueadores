@@ -189,13 +189,41 @@ public class SaqueadorGameTests {
     @GameTest(template = T, batch = "armas")
     public static void spawnedHoldsLoadedTaczGun(GameTestHelper h) {
         SaqueadorEntity e = h.spawn(ModEntities.SAQUEADOR.get(), new BlockPos(4, 2, 4));
-        e.equipLoadout();
+        e.equipLoadout(WeaponClass.PISTOLA);
         ItemStack hand = e.getMainHandItem();
         IGun g = IGun.getIGunOrNull(hand);
         h.assertTrue(g != null, "en la mano tiene " + hand);
         h.assertTrue(g.getCurrentAmmoCount(hand) > 0, "sin munición");
         h.assertTrue(e.gun().magazines() == 3, "cargadores " + e.gun().magazines());
         h.succeed();
+    }
+
+    @GameTest(template = T, batch = "cuerpo")
+    public static void meleeLoadoutIsNotAGun(GameTestHelper h) {
+        SaqueadorEntity e = h.spawn(ModEntities.SAQUEADOR.get(), new BlockPos(4, 2, 4));
+        ItemStack axe = WeaponLoadout.createMelee(e.getRandom(), List.of("minecraft:iron_axe"));
+        h.assertTrue(axe.is(Items.IRON_AXE), "con la lista de hacha dio " + axe);
+        ItemStack missing = WeaponLoadout.createMelee(e.getRandom(), List.of("lrtactical:dagger", "nada:no_existe"));
+        h.assertTrue(missing.is(Items.IRON_SWORD), "sin LR Tactical tendría que dar espada: " + missing);
+        e.equipLoadout(WeaponClass.CUERPO_A_CUERPO);
+        h.assertTrue(!e.getMainHandItem().isEmpty(), "mano vacía");
+        h.assertTrue(!e.gun().hasGun(), "le dio un arma de fuego: " + e.getMainHandItem());
+        h.succeed();
+    }
+
+    @GameTest(template = T, batch = "cuerpo")
+    public static void meleeHitUsesDamageMultiplier(GameTestHelper h) {
+        SaqueadorEntity e = frozen(h, new BlockPos(4, 2, 4));
+        e.setItemSlot(net.minecraft.world.entity.EquipmentSlot.MAINHAND, new ItemStack(Items.IRON_AXE));
+        net.minecraft.world.entity.animal.Pig pig = h.spawn(EntityType.PIG, new BlockPos(4, 2, 6));
+        h.runAfterDelay(3, () -> {
+            float before = pig.getHealth();
+            e.doHurtTarget(pig);
+            float dealt = before - pig.getHealth();
+            double expected = 9.0 * com.saqueadores.SaqueadoresConfig.COMMON.meleeDamageMultiplier.get();
+            h.assertTrue(Math.abs(dealt - expected) < 0.2, "daño " + dealt + ", esperado " + expected);
+            h.succeed();
+        });
     }
 
     @GameTest(template = T, batch = "armas")

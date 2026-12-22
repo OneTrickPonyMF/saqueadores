@@ -83,7 +83,7 @@ public final class BackpackLoot {
             randomAttachment(r).ifPresent(out::add);
         }
         if (r.nextDouble() < cfg.extraGunChance.get()) {
-            ItemStack gun = WeaponLoadout.create(r, WeaponLoadout.randomClass(r));
+            ItemStack gun = WeaponLoadout.create(r, WeaponLoadout.randomGunClass(r));
             IGun g = IGun.getIGunOrNull(gun);
             if (g != null) {
                 g.setCurrentAmmoCount(gun, 0);
@@ -103,7 +103,7 @@ public final class BackpackLoot {
             index = TimelessAPI.getCommonGunIndex(g.getGunId(hand));
         }
         if (index.isEmpty()) {
-            for (String s : WeaponLoadout.idsFor(WeaponClass.values()[r.nextInt(WeaponClass.values().length)])) {
+            for (String s : WeaponLoadout.idsFor(WeaponClass.GUNS[r.nextInt(WeaponClass.GUNS.length)])) {
                 ResourceLocation id = ResourceLocation.tryParse(s);
                 if (id != null && (index = TimelessAPI.getCommonGunIndex(id)).isPresent()) {
                     break;

@@ -757,7 +757,9 @@ public class SaqueadorGameTests {
             }
             emptyAndAge(h, core);
             h.assertTrue(c.alive == 0, "siguen con vida: " + c.alive);
-            com.saqueadores.camp.CampManager.check(h.getLevel(), core, coreEntity(h, core));
+            h.assertFalse(com.saqueadores.camp.CampManager.hasBed(h.getLevel(), core), "encontró una cama que no hay");
+            // La decisión (días, jugadores cerca, cama, reclamo) está en CampRulesTest; acá se prueba la reaparición.
+            com.saqueadores.camp.CampManager.repopulate(h.getLevel(), core);
             h.assertTrue(c.alive >= 3, "no volvió la gente: " + c.alive);
             h.assertTrue(c.emptySince == -1, "sigue figurando vacío");
             for (long l : chests) {
@@ -776,7 +778,9 @@ public class SaqueadorGameTests {
         h.runAfterDelay(40, () -> {
             com.saqueadores.camp.CampRegistry.Camp c = camp(h, core);
             h.assertTrue(c != null && c.initialized, "el campamento no se inició");
+            h.assertFalse(com.saqueadores.camp.CampManager.hasBed(h.getLevel(), core), "encontró una cama que no hay");
             h.setBlock(new BlockPos(3, 2, 7), net.minecraft.world.level.block.Blocks.RED_BED);
+            h.assertTrue(com.saqueadores.camp.CampManager.hasBed(h.getLevel(), core), "no ve la cama del jugador");
             emptyAndAge(h, core);
             com.saqueadores.camp.CampManager.check(h.getLevel(), core, coreEntity(h, core));
             h.assertTrue(c.alive == 0, "volvió la gente con una cama en el campamento: " + c.alive);

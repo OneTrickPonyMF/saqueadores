@@ -272,7 +272,7 @@ public final class CampManager {
         return level.players().stream().anyMatch(p -> !p.isSpectator() && p.distanceToSqr(c) < d2);
     }
 
-    static boolean hasBed(ServerLevel level, BlockPos core) {
+    public static boolean hasBed(ServerLevel level, BlockPos core) {
         for (BlockPos p : area(core)) {
             if (level.getBlockState(p).getBlock() instanceof BedBlock) {
                 return true;

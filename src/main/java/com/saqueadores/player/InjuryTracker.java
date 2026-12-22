@@ -2,8 +2,9 @@ package com.saqueadores.player;
 
 /**
  * Decide qué le pasa a un jugador según cómo está su cuerpo. No usa clases de Minecraft: el servidor le pasa una
- * foto del estado cada medio segundo. Devuelve a lo sumo un sonido suelto por foto (parte rota, si no curado), y
- * dice si tiene poca vida (eso lo hace sonar el cliente, uno detrás del otro, ver {@link BreathingLoop}).
+ * foto del estado cada medio segundo. Dice si tiene poca vida (el cliente hace sonar el quejido, ver
+ * {@link BreathingLoop}) y devuelve a lo sumo un sonido suelto por foto: parte rota, o el alivio de curado cuando
+ * deja de tener poca vida (pasó el umbral o tomó morfina).
  */
 public final class InjuryTracker {
     /**
@@ -11,12 +12,11 @@ public final class InjuryTracker {
      * @param brokenParts    partes no vitales en 0 (solo First Aid)
      * @param healers        partes que se están curando con venda o curita (solo First Aid)
      * @param morphine       tiene morfina activa (solo First Aid)
-     * @param firstAid       si los datos vienen de First Aid; si no, "curado" es una subida grande de vida
+     * @param firstAid       si los datos vienen de First Aid (la morfina solo existe ahí)
      */
     public record Snapshot(double healthFraction, int brokenParts, int healers, boolean morphine, boolean alive,
                            boolean firstAid) {}
 
-    private static final double VANILLA_HEAL_JUMP = 0.2;
 
     private final double lowFraction;
     private Snapshot prev;
@@ -26,10 +26,7 @@ public final class InjuryTracker {
         this.lowFraction = lowFraction;
     }
 
-    /**
-     * Si en la última foto estaba vivo y con poca vida. Con morfina no cuenta. Con venda o curita sí: el alivio de
-     * curado solo corta el audio que suena en ese momento (lo hace el cliente, ver {@link BreathingLoop#interrupt}).
-     */
+    /** Si en la última foto estaba vivo y con poca vida (con morfina no cuenta; con venda o curita sí). */
     public boolean isLow() {
         return low;
     }
@@ -40,12 +37,8 @@ public final class InjuryTracker {
      * @return el sonido suelto a reproducir, o null
      */
     public PlayerSound update(Snapshot now, double seconds, double randomUnit) {
-        PlayerSound sound = decide(now);
+        boolean wasLow = low;
         low = now.alive() && now.healthFraction() < lowFraction && !(now.firstAid() && now.morphine());
-        return sound;
-    }
-
-    private PlayerSound decide(Snapshot now) {
         if (!now.alive()) {
             prev = null;
             return null;
@@ -58,16 +51,9 @@ public final class InjuryTracker {
         if (now.brokenParts() > before.brokenParts()) {
             return PlayerSound.PARTE_ROTA;
         }
-        if (healed(before, now)) {
+        if (wasLow && !low) {
             return PlayerSound.CURADO;
         }
         return null;
-    }
-
-    private static boolean healed(Snapshot before, Snapshot now) {
-        if (now.firstAid()) {
-            return now.healers() > before.healers() || (now.morphine() && !before.morphine());
-        }
-        return now.healthFraction() - before.healthFraction() >= VANILLA_HEAL_JUMP - 1e-9;
     }
 }

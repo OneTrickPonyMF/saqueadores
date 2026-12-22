@@ -45,37 +45,54 @@ public class InjuryTrackerTest {
     }
 
     @Test
-    public void bandageKeepsGroaningUntilAboveLow() {
+    public void bandageWhileLowIsSilentAndKeepsGroaning() {
         t.update(fa(0.2, 0, 0, false), 0.5, 0);
+        assertNull("poner la venda no suena", t.update(fa(0.2, 0, 1, false), 0.5, 0));
         assertTrue(t.isLow());
-        assertEquals(PlayerSound.CURADO, t.update(fa(0.2, 0, 1, false), 0.5, 0));
-        assertTrue("con venda sigue el quejido (el alivio solo corta el audio de ese momento)", t.isLow());
-        for (int i = 0; i < 20; i++) {
-            t.update(fa(0.25, 0, 1, false), 0.5, 0);
-            assertTrue(t.isLow());
-        }
-        t.update(fa(0.35, 0, 1, false), 0.5, 0);
-        assertFalse("por encima de poca vida, se detiene", t.isLow());
     }
 
     @Test
-    public void morphineStopsGroaning() {
+    public void reliefWhenGoingAboveLow() {
+        t.update(fa(0.2, 0, 1, false), 0.5, 0);
+        assertNull(t.update(fa(0.29, 0, 1, false), 0.5, 0));
+        assertEquals(PlayerSound.CURADO, t.update(fa(0.31, 0, 1, false), 0.5, 0));
+        assertFalse(t.isLow());
+        assertNull("una sola vez", t.update(fa(0.35, 0, 1, false), 0.5, 0));
+    }
+
+    @Test
+    public void reliefWithMorphineWhileLow() {
         t.update(fa(0.2, 0, 0, false), 0.5, 0);
         assertEquals(PlayerSound.CURADO, t.update(fa(0.2, 0, 0, true), 0.5, 0));
         assertFalse(t.isLow());
         for (int i = 0; i < 40; i++) {
-            t.update(fa(0.2, 0, 0, true), 0.5, 0);
+            assertNull(t.update(fa(0.2, 0, 0, true), 0.5, 0));
             assertFalse(t.isLow());
         }
-        t.update(fa(0.2, 0, 0, false), 0.5, 0);
-        assertTrue("se fue el efecto de la morfina y sigue con poca vida", t.isLow());
+        assertNull("se pasó la morfina: vuelve el quejido, sin sonido suelto", t.update(fa(0.2, 0, 0, false), 0.5, 0));
+        assertTrue(t.isLow());
     }
 
     @Test
-    public void vanillaHealStillLowKeepsGroaning() {
+    public void noReliefIfNeverLow() {
+        t.update(fa(0.6, 0, 0, false), 0.5, 0);
+        assertNull(t.update(fa(0.6, 0, 1, false), 0.5, 0));
+        assertNull(t.update(fa(0.7, 0, 1, true), 0.5, 0));
+        t.update(vanilla(0.5), 0.5, 0);
+        assertNull(t.update(vanilla(0.9), 0.5, 0));
+    }
+
+    @Test
+    public void vanillaReliefWhenGoingAboveLow() {
         t.update(vanilla(0.05), 0.5, 0);
-        assertEquals(PlayerSound.CURADO, t.update(vanilla(0.27), 0.5, 0));
-        assertTrue(t.isLow());
+        assertNull(t.update(vanilla(0.27), 0.5, 0));
+        assertEquals(PlayerSound.CURADO, t.update(vanilla(0.5), 0.5, 0));
+    }
+
+    @Test
+    public void dyingIsNotRelief() {
+        t.update(fa(0.2, 0, 0, false), 0.5, 0);
+        assertNull(t.update(new InjuryTracker.Snapshot(0, 3, 0, false, false, true), 0.5, 0));
     }
 
     @Test
@@ -86,24 +103,12 @@ public class InjuryTrackerTest {
     }
 
     @Test
-    public void bandageOrMorphineSoundsHealed() {
-        t.update(fa(0.5, 1, 0, false), 0.5, 0);
-        assertEquals(PlayerSound.CURADO, t.update(fa(0.5, 1, 1, false), 0.5, 0));
-        assertNull("sigue la misma venda", t.update(fa(0.6, 1, 1, false), 0.5, 0));
-        assertEquals(PlayerSound.CURADO, t.update(fa(0.6, 1, 1, true), 0.5, 0));
-    }
-
-    @Test
-    public void vanillaHealedOnBigJump() {
-        t.update(vanilla(0.2), 0.5, 0);
-        assertNull("regenerar de a poco no cuenta", t.update(vanilla(0.25), 0.5, 0));
-        assertEquals(PlayerSound.CURADO, t.update(vanilla(0.6), 0.5, 0));
-    }
-
-    @Test
     public void brokenWinsOverOthersAndOnlyOneSoundAtATime() {
         t.update(fa(0.5, 0, 0, false), 0.5, 0);
         assertEquals(PlayerSound.PARTE_ROTA, t.update(fa(0.1, 1, 1, false), 0.5, 0));
+        t.update(fa(0.1, 1, 1, false), 0.5, 0);
+        assertEquals("salir de poca vida rompiendo una parte: gana el grito", PlayerSound.PARTE_ROTA,
+                t.update(fa(0.5, 2, 1, false), 0.5, 0));
     }
 
     @Test

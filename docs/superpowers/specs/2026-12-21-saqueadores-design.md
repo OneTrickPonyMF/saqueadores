@@ -49,8 +49,8 @@ Excluidos: Alerta 2, 3, 5, 7 (descargados).
 Por qué: que las heridas se sientan y den tensión, al estilo The Last of Us.
 - Parte rota: cuando un brazo, pierna o pie (First Aid) llega a 0, grita una vez.
 - Poca vida: con la vida total bajo 30 %, cada 10–15 s respira agitado o se queja (el primero a los 2 s).
-- Curado: al poner venda o curita (empieza a curarse una parte) o morfina de First Aid. Sin First Aid: al
-  subir la vida 20 % o más de golpe.
+- Curado (alivio): cuando deja de tener poca vida, al pasar el 30 % o al tomar morfina; corta el quejido.
+  Con venda o curita el quejido sigue hasta pasar el 30 % (cambios pedidos el 22/12).
 - Lo oyen el herido y los jugadores cercanos (16 bloques). Los saqueadores no, salvo que se active en la
   configuración (entonces a 8 bloques → SOSPECHA).
 - Audios propios del grupo en carpetas nuevas del paquete de voces ("12 - jugador parte rota",

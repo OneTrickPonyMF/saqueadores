@@ -35,8 +35,10 @@ jobs:
           echo "eula=true" > run/eula.txt
           gradle runGameTestServer --no-daemon > gametest.out 2>&1 || STATUS=$?
           echo "---- Resultado de las pruebas dentro del juego ----"
-          grep -aE "GameTest|gametest|tests? (passed|failed)|required tests|Running test|failed!|passed!" gametest.out | tail -60 || true
+          grep -aE "GameTest|gametest|tests? (passed|failed)|required tests|Running test|failed!|passed!" gametest.out | grep -avE "GameTestServer\]: \[" | tail -60 || true
           if [ "${STATUS:-0}" != "0" ]; then
+            echo "---- Pruebas que fallaron ----"
+            grep -aE -A3 "failed!|failed:|Exception" gametest.out | head -80 || true
             echo "---- Final del registro ----"
             tail -150 gametest.out
             exit 1

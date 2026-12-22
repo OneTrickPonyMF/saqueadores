@@ -36,6 +36,7 @@ Todo configurable.
 "?" amarillo en SOSPECHA que se llena con la sospecha; "!" rojo 3 s al pasar a ALERTA; nada en TRANQUILO ni en combate.
 Con prueba de profundidad (no atraviesa paredes), hasta 32 bloques, cada jugador ve solo su propio nivel.
 Se puede apagar en la configuración del cliente.
+Si sospecha de otra cosa (un ruido u otro jugador) y no de vos: "?" gris vacío. (Decisión al implementar.)
 
 ## Voces
 Situaciones: charla, sospecha, falsa alarma, contacto, combate, recarga, granada, herido, compañero caído, muerte, te mató.

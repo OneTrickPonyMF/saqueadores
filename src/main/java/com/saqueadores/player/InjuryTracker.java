@@ -17,16 +17,22 @@ public final class InjuryTracker {
                            boolean firstAid) {}
 
     private static final double VANILLA_HEAL_JUMP = 0.2;
+    /** Después del alivio de curado, cuánto tiempo no vuelve el quejido de poca vida. */
+    private static final double QUIET_AFTER_HEAL = 10.0;
 
     private final double lowFraction;
     private Snapshot prev;
     private boolean low;
+    private double quietLeft;
 
     public InjuryTracker(double lowFraction) {
         this.lowFraction = lowFraction;
     }
 
-    /** Si en la última foto estaba vivo y con poca vida. */
+    /**
+     * Si en la última foto estaba vivo y con poca vida. No cuenta mientras se cura con venda, curita o morfina, ni
+     * durante unos segundos después del alivio de curado (así el alivio corta el quejido).
+     */
     public boolean isLow() {
         return low;
     }
@@ -37,9 +43,20 @@ public final class InjuryTracker {
      * @return el sonido suelto a reproducir, o null
      */
     public PlayerSound update(Snapshot now, double seconds, double randomUnit) {
-        low = now.alive() && now.healthFraction() < lowFraction;
+        quietLeft = Math.max(0, quietLeft - seconds);
+        PlayerSound sound = decide(now);
+        if (sound == PlayerSound.CURADO) {
+            quietLeft = QUIET_AFTER_HEAL;
+        }
+        boolean beingHealed = now.firstAid() && (now.healers() > 0 || now.morphine());
+        low = now.alive() && now.healthFraction() < lowFraction && !beingHealed && quietLeft <= 1e-9;
+        return sound;
+    }
+
+    private PlayerSound decide(Snapshot now) {
         if (!now.alive()) {
             prev = null;
+            quietLeft = 0;
             return null;
         }
         Snapshot before = prev;

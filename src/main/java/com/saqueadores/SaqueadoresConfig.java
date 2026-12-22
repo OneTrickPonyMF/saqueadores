@@ -25,10 +25,13 @@ public final class SaqueadoresConfig {
     /** Configuración de cada jugador (archivo config/saqueadores-client.toml). */
     public static final class Client {
         public final ForgeConfigSpec.BooleanValue showIndicators;
+        public final ForgeConfigSpec.DoubleValue dyingSurroundVolume;
 
         Client(ForgeConfigSpec.Builder b) {
             showIndicators = b.comment("Mostrar los indicadores \"?\" y \"!\" arriba de los saqueadores")
                     .define("mostrarIndicadores", true);
+            dyingSurroundVolume = b.comment("Volumen del resto de los sonidos mientras te estás muriendo (1 = no baja)")
+                    .defineInRange("volumenAlrededorMuriendo", 0.3, 0.05, 1.0);
         }
     }
 

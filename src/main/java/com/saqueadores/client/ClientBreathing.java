@@ -10,15 +10,21 @@ import java.util.Iterator;
 import java.util.Map;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.sounds.EntityBoundSoundInstance;
+import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.client.resources.sounds.SoundInstance;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
-/** Hace sonar el quejido de poca vida de cada jugador cercano: pegado a él, sin encimarse, y lo corta al terminar. */
+/**
+ * Hace sonar el quejido de poca vida de cada jugador cercano, sin encimarse, y lo corta cuando deja de tener poca
+ * vida. El propio se oye "en la cabeza" (sin posición) y baja el resto de los sonidos; el de otros sale de su cuerpo.
+ */
 @Mod.EventBusSubscriber(modid = SaqueadoresMod.MOD_ID, value = Dist.CLIENT)
 public final class ClientBreathing {
     private static final int FIRST_DELAY = 40;
@@ -62,6 +68,7 @@ public final class ClientBreathing {
         if (mc.level == null) {
             ENTRIES.values().forEach(ClientBreathing::stop);
             ENTRIES.clear();
+            ClientDucking.reset();
             return;
         }
         if (mc.isPaused()) {
@@ -79,11 +86,18 @@ public final class ClientBreathing {
             }
             boolean active = e.current != null && mc.getSoundManager().isActive(e.current);
             if (e.loop.tick(active, e.minPause, e.maxPause, entity.level().random.nextDouble())) {
-                e.current = new EntityBoundSoundInstance(ModSounds.player(PlayerSound.POCA_VIDA), SoundSource.PLAYERS,
-                        1.0F, 0.95F + entity.level().random.nextFloat() * 0.1F, entity, entity.level().random.nextLong());
+                SoundEvent sound = ModSounds.player(PlayerSound.POCA_VIDA);
+                float pitch = 0.95F + entity.level().random.nextFloat() * 0.1F;
+                long seed = entity.level().random.nextLong();
+                e.current = entity == mc.player
+                        ? new SimpleSoundInstance(sound.getLocation(), SoundSource.PLAYERS, 1.0F, pitch,
+                                RandomSource.create(seed), false, 0, SoundInstance.Attenuation.NONE, 0, 0, 0, true)
+                        : new EntityBoundSoundInstance(sound, SoundSource.PLAYERS, 1.0F, pitch, entity, seed);
                 mc.getSoundManager().play(e.current);
             }
         }
+        Entry self = mc.player == null ? null : ENTRIES.get(mc.player.getId());
+        ClientDucking.tick(self != null && self.loop.isLow());
     }
 
     private static void stop(Entry e) {

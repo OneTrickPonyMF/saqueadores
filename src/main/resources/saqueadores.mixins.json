@@ -1,0 +1,13 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.saqueadores.mixin",
+  "compatibilityLevel": "JAVA_17",
+  "refmap": "saqueadores.refmap.json",
+  "client": [
+    "SoundEngineMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 0
+  }
+}

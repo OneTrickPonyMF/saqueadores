@@ -2,6 +2,7 @@ plugins {
     id 'eclipse'
     id 'idea'
     id 'net.minecraftforge.gradle' version '[6.0.16,6.2)'
+    id 'org.spongepowered.mixin' version '0.7.+'
 }
 
 version = mod_version
@@ -25,6 +26,7 @@ minecraft {
             // TACZ usa mixins: en desarrollo hay que traducir su refmap a los nombres oficiales
             property 'mixin.env.remapRefMap', 'true'
             property 'mixin.env.refMapRemappingFile', "${projectDir}/build/createSrgToMcp/output.srg"
+            arg "-mixin.config=${mod_id}.mixins.json"
             mods {
                 "${mod_id}" {
                     source sourceSets.main
@@ -44,6 +46,12 @@ minecraft {
     }
 }
 
+// Mixin propio (solo en el cliente): baja el resto de los sonidos mientras el jugador se muere
+mixin {
+    add sourceSets.main, "${mod_id}.refmap.json"
+    config "${mod_id}.mixins.json"
+}
+
 // Clases mínimas de la API de First Aid, solo para compilar (en el juego se usan las de First Aid, si está).
 sourceSets {
     firstaidStubs {
@@ -52,6 +60,10 @@ sourceSets {
 }
 
 repositories {
+    maven {
+        name = 'SpongePowered'
+        url = 'https://repo.spongepowered.org/repository/maven-public/'
+    }
     maven {
         name = "Modrinth (TACZ)"
         url = "https://api.modrinth.com/maven"
@@ -67,6 +79,8 @@ dependencies {
     // TACZ: obligatorio para el jugador, pero no va dentro del .jar
     compileOnly fg.deobf("maven.modrinth:SzzJttH8:${tacz_version_id}")
     runtimeOnly fg.deobf("maven.modrinth:SzzJttH8:${tacz_version_id}")
+
+    annotationProcessor 'org.spongepowered:mixin:0.8.5:processor'
 
     // First Aid es opcional: se compila contra un esqueleto de su API y se usa solo si está instalado
     compileOnly sourceSets.firstaidStubs.output

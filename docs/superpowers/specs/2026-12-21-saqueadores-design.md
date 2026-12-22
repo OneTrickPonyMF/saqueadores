@@ -45,6 +45,19 @@ subtítulos. Situación sin audio = silencio.
 Audios aceptados: Contacto 1–6 (contacto), Alerta 1, 4, 6 (combate), Muerte 1–2 (muerte), Granada (granada).
 Excluidos: Alerta 2, 3, 5, 7 (descargados).
 
+## Sonidos del jugador herido (pedido 21/12)
+Por qué: que las heridas se sientan y den tensión, al estilo The Last of Us.
+- Parte rota: cuando un brazo, pierna o pie (First Aid) llega a 0, grita una vez.
+- Poca vida: con la vida total bajo 30 %, cada 10–15 s respira agitado o se queja (el primero a los 2 s).
+- Curado: al poner venda o curita (empieza a curarse una parte) o morfina de First Aid. Sin First Aid: al
+  subir la vida 20 % o más de golpe.
+- Lo oyen el herido y los jugadores cercanos (16 bloques). Los saqueadores no, salvo que se active en la
+  configuración (entonces a 8 bloques → SOSPECHA).
+- Audios propios del grupo en carpetas nuevas del paquete de voces ("12 - jugador parte rota",
+  "13 - jugador poca vida", "14 - jugador curado"); carpeta vacía = silencio. Volumen: barra "Jugadores".
+- Enfoques considerados: KubeJS (frágil para leer First Aid) o mod aparte (otro jar y otro paquete);
+  elegido: dentro de Saqueadores, reusando el paquete de voces y el .bat.
+
 ## Dónde aparecen
 Patrullas de 2–4 con líder; a más de 48 bloques de jugadores y fuera de vista; Overworld, superficie;
 1 cada 3 jugadores, tope 6; recorren 100–200 bloques; desaparecen tras ~10 min sin contacto y lejos.

@@ -26,5 +26,6 @@
   "commands.saqueadores.patrullas.linea": "- %s integrantes, %s min sin contacto",
   "subtitles.saqueadores.voz.jugador_parte_rota": "Jugador grita de dolor",
   "subtitles.saqueadores.voz.jugador_poca_vida": "Jugador respira con dificultad",
-  "subtitles.saqueadores.voz.jugador_curado": "Jugador se alivia"
+  "subtitles.saqueadores.voz.jugador_curado": "Jugador se alivia",
+  "commands.saqueadores.vida": "Tu vida quedó en %s %%"
 }

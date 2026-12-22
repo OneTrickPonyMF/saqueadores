@@ -20,7 +20,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.RegisterCommandsEvent;
 
-/** /saqueador spawn [cantidad], estado, patrulla [tamaño] y patrullas (para probar). */
+/** /saqueador spawn [cantidad], estado, patrulla [tamaño], patrullas y vida <porcentaje> (para probar). */
 public final class SaqueadorCommand {
     private SaqueadorCommand() {}
 
@@ -42,7 +42,10 @@ public final class SaqueadorCommand {
                         .then(Commands.argument("tamano", IntegerArgumentType.integer(1, 10))
                                 .executes(c -> patrulla(c.getSource(), IntegerArgumentType.getInteger(c, "tamano")))))
                 .then(Commands.literal("patrullas")
-                        .executes(c -> patrullas(c.getSource()))));
+                        .executes(c -> patrullas(c.getSource())))
+                .then(Commands.literal("vida")
+                        .then(Commands.argument("porcentaje", IntegerArgumentType.integer(1, 100))
+                                .executes(c -> vida(c.getSource(), IntegerArgumentType.getInteger(c, "porcentaje"))))));
     }
 
     public static int spawn(CommandSourceStack src, int count) {
@@ -90,6 +93,14 @@ public final class SaqueadorCommand {
             out.add(level.getBlockState(p).getCollisionShape(level, p).isEmpty() ? p : pos);
         }
         return out;
+    }
+
+    /** Para probar los sonidos del jugador: deja su vida en ese porcentaje (con First Aid, cada parte). */
+    public static int vida(CommandSourceStack src, int percent) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+        net.minecraft.server.level.ServerPlayer p = src.getPlayerOrException();
+        com.saqueadores.player.PlayerSounds.setHealthPercent(p, percent);
+        src.sendSuccess(() -> Component.translatable("commands.saqueadores.vida", percent), false);
+        return percent;
     }
 
     /** Cuántas patrullas hay, cuántas tendría que haber y cuándo es el próximo intento. */

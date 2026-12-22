@@ -687,4 +687,15 @@ public class SaqueadorGameTests {
             h.succeed();
         });
     }
+
+    @GameTest(template = T, batch = "jugador_vida")
+    public static void healthCommandSetsPercent(GameTestHelper h) {
+        ServerPlayer p = survivalPlayer(h, new BlockPos(4, 2, 4));
+        com.saqueadores.player.PlayerSounds.setHealthPercent(p, 25);
+        float health = p.getHealth();
+        float max = p.getMaxHealth();
+        removePlayer(h, p);
+        h.assertTrue(Math.abs(health - max * 0.25F) < 0.01F, "vida " + health + " de " + max);
+        h.succeed();
+    }
 }

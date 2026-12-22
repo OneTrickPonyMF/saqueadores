@@ -13,6 +13,26 @@ final class FirstAidCompat {
 
     private FirstAidCompat() {}
 
+    /**
+     * Deja cada parte del cuerpo en {@code percent} % de su máximo (cabeza y torso nunca bajan de 1, así no mata).
+     * Devuelve false si el jugador no tiene datos de First Aid.
+     */
+    static boolean setPercent(Player p, int percent) {
+        AbstractPlayerDamageModel model = p.getCapability(HEALTH).orElse(null);
+        if (model == null) {
+            return false;
+        }
+        for (AbstractDamageablePart part : model) {
+            float target = part.getMaxHealth() * percent / 100F;
+            if (part.canCauseDeath) {
+                target = Math.max(1F, target);
+            }
+            part.currentHealth = Math.min(part.getMaxHealth(), Math.max(0F, target));
+        }
+        model.scheduleResync();
+        return true;
+    }
+
     static InjuryTracker.Snapshot snapshot(Player p) {
         AbstractPlayerDamageModel model = p.getCapability(HEALTH).orElse(null);
         if (model == null) {

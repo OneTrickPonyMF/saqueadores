@@ -76,6 +76,14 @@ public final class PlayerSounds {
         return firstAid;
     }
 
+    /** Para probar: deja la vida del jugador en ese porcentaje (con First Aid, cada parte del cuerpo). */
+    public static void setHealthPercent(ServerPlayer p, int percent) {
+        if (firstAidLoaded() && FirstAidCompat.setPercent(p, percent)) {
+            return;
+        }
+        p.setHealth(Math.max(1F, p.getMaxHealth() * percent / 100F));
+    }
+
     static InjuryTracker.Snapshot snapshot(Player p) {
         return firstAidLoaded() ? FirstAidCompat.snapshot(p) : vanilla(p);
     }

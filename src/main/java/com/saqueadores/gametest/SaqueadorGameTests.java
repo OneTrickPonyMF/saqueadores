@@ -775,7 +775,7 @@ public class SaqueadorGameTests {
         h.runAfterDelay(40, () -> {
             com.saqueadores.camp.CampRegistry.Camp c = camp(h, core);
             h.assertTrue(c != null && c.initialized, "el campamento no se inició");
-            h.setBlock(new BlockPos(3, 1, 7), Blocks.RED_BED);
+            h.setBlock(new BlockPos(3, 1, 7), net.minecraft.world.level.block.Blocks.RED_BED);
             emptyAndAge(h, core);
             com.saqueadores.camp.CampManager.check(h.getLevel(), core, coreEntity(h, core));
             h.assertTrue(c.alive == 0, "volvió la gente con una cama en el campamento: " + c.alive);

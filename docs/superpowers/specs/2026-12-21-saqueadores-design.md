@@ -11,7 +11,7 @@ Convive con Hostile Humans (se ignoran entre sí). Para el modpack y server "El 
 ## NPC
 - Modelo de jugador, 4–6 apariencias originales, armadura de cuero/hierro opcional.
 - Vida 24 (configurable). Abre puertas, no rompe bloques.
-- Arma TACZ elegida de listas por tipo en la configuración (pistolas, subfusiles, escopetas, rifles).
+- Arma elegida por pesos: cuerpo a cuerpo 40, escopeta 25, pistola 20, subfusil 10, rifle 5 (pedido del usuario: la mayoría de corta distancia o cuerpo a cuerpo). Cuerpo a cuerpo: LR Tactical (cuchillo, karambit, bate), cuchillos de Farmer's Delight, hachas. Daño cuerpo a cuerpo ×0,75.
 - Munición limitada: cargadores contados; sin munición saca cuchillo o se aleja.
 - Al morir puede soltar el arma con poca munición (probabilidad configurable).
 - Dispara solo con línea de visión; distancia según tipo de arma; precisión peor de lejos, en movimiento, de noche.

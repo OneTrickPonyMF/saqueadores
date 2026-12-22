@@ -2,7 +2,11 @@ package com.saqueadores.command;
 
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
+import com.saqueadores.SaqueadoresConfig;
 import com.saqueadores.entity.SaqueadorEntity;
+import com.saqueadores.patrol.PatrolData;
+import com.saqueadores.patrol.PatrolMath;
+import com.saqueadores.patrol.PatrolSpawner;
 import com.saqueadores.registry.ModEntities;
 import java.util.List;
 import net.minecraft.commands.CommandSourceStack;
@@ -16,7 +20,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.RegisterCommandsEvent;
 
-/** /saqueador spawn [cantidad] y /saqueador estado (para probar). */
+/** /saqueador spawn [cantidad], estado, patrulla [tamaño] y patrullas (para probar). */
 public final class SaqueadorCommand {
     private SaqueadorCommand() {}
 
@@ -32,7 +36,13 @@ public final class SaqueadorCommand {
                         .then(Commands.argument("cantidad", IntegerArgumentType.integer(1, 10))
                                 .executes(c -> spawn(c.getSource(), IntegerArgumentType.getInteger(c, "cantidad")))))
                 .then(Commands.literal("estado")
-                        .executes(c -> estado(c.getSource()))));
+                        .executes(c -> estado(c.getSource())))
+                .then(Commands.literal("patrulla")
+                        .executes(c -> patrulla(c.getSource(), 0))
+                        .then(Commands.argument("tamano", IntegerArgumentType.integer(1, 10))
+                                .executes(c -> patrulla(c.getSource(), IntegerArgumentType.getInteger(c, "tamano")))))
+                .then(Commands.literal("patrullas")
+                        .executes(c -> patrullas(c.getSource()))));
     }
 
     public static int spawn(CommandSourceStack src, int count) {
@@ -55,6 +65,51 @@ public final class SaqueadorCommand {
         final int n = made;
         src.sendSuccess(() -> Component.translatable("commands.saqueadores.spawn", n), true);
         return made;
+    }
+
+    /** Hace aparecer una patrulla donde está quien usa el comando (sin las reglas de distancia). */
+    public static int patrulla(CommandSourceStack src, int size) {
+        ServerLevel level = src.getLevel();
+        SaqueadoresConfig.Common cfg = SaqueadoresConfig.COMMON;
+        int n = size > 0 ? size : PatrolMath.size(level.random.nextDouble(), cfg.patrolMinSize.get(), cfg.patrolMaxSize.get());
+        BlockPos pos = BlockPos.containing(src.getPosition());
+        List<SaqueadorEntity> made = PatrolSpawner.spawnGroupAt(level, spreadNear(level, pos, n), true,
+                MobSpawnType.COMMAND);
+        if (made.isEmpty()) {
+            src.sendFailure(Component.translatable("commands.saqueadores.patrulla.cancelada"));
+            return 0;
+        }
+        src.sendSuccess(() -> Component.translatable("commands.saqueadores.patrulla", made.size()), true);
+        return made.size();
+    }
+
+    private static List<BlockPos> spreadNear(ServerLevel level, BlockPos pos, int n) {
+        List<BlockPos> out = new java.util.ArrayList<>();
+        for (int i = 0; i < n; i++) {
+            BlockPos p = pos.offset(i == 0 ? 0 : level.random.nextInt(5) - 2, 0, i == 0 ? 0 : level.random.nextInt(5) - 2);
+            out.add(level.getBlockState(p).getCollisionShape(level, p).isEmpty() ? p : pos);
+        }
+        return out;
+    }
+
+    /** Cuántas patrullas hay, cuántas tendría que haber y cuándo es el próximo intento. */
+    public static int patrullas(CommandSourceStack src) {
+        ServerLevel ow = src.getServer().overworld();
+        PatrolData data = PatrolData.get(ow);
+        long now = PatrolData.now(ow);
+        int count = data.registry().count();
+        int target = PatrolSpawner.targetPatrols(ow);
+        int next = PatrolSpawner.secondsToNextAttempt();
+        boolean on = SaqueadoresConfig.COMMON.patrolsEnabled.get();
+        src.sendSuccess(() -> Component.translatable("commands.saqueadores.patrullas", count, target,
+                on ? Component.translatable("commands.saqueadores.patrullas.proximo", next)
+                        : Component.translatable("commands.saqueadores.patrullas.apagadas")), false);
+        for (var e : data.registry().entries()) {
+            long minutes = (now - e.getValue().lastContact) / 1200L;
+            int alive = e.getValue().alive;
+            src.sendSuccess(() -> Component.translatable("commands.saqueadores.patrullas.linea", alive, minutes), false);
+        }
+        return count;
     }
 
     public static int estado(CommandSourceStack src) {

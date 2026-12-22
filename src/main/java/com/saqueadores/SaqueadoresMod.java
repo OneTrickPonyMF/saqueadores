@@ -4,6 +4,7 @@ import com.mojang.logging.LogUtils;
 import com.saqueadores.awareness.NoiseEvents;
 import com.saqueadores.combat.CombatEvents;
 import com.saqueadores.network.ModNetwork;
+import com.saqueadores.patrol.PatrolSpawner;
 import com.saqueadores.command.SaqueadorCommand;
 import com.saqueadores.registry.ModEntities;
 import com.saqueadores.registry.ModItems;
@@ -35,6 +36,7 @@ public class SaqueadoresMod {
         MinecraftForge.EVENT_BUS.addListener(SaqueadorCommand::onRegisterCommands);
         MinecraftForge.EVENT_BUS.register(NoiseEvents.class);
         MinecraftForge.EVENT_BUS.register(CombatEvents.class);
+        MinecraftForge.EVENT_BUS.register(PatrolSpawner.class);
         LOGGER.info("Saqueadores cargado");
     }
 }

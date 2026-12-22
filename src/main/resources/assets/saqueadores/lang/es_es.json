@@ -17,5 +17,11 @@
   "subtitles.saqueadores.voz.herido": "Saqueador herido",
   "subtitles.saqueadores.voz.companero_caido": "Saqueador: compañero caído",
   "subtitles.saqueadores.voz.muerte": "Saqueador muere",
-  "subtitles.saqueadores.voz.te_mato": "Saqueador festeja"
+  "subtitles.saqueadores.voz.te_mato": "Saqueador festeja",
+  "commands.saqueadores.patrulla": "Apareció una patrulla de %s saqueadores",
+  "commands.saqueadores.patrulla.cancelada": "La aparición de la patrulla fue cancelada (¿InControl?)",
+  "commands.saqueadores.patrullas": "Patrullas: %s de %s. %s",
+  "commands.saqueadores.patrullas.proximo": "Próximo intento en %s s",
+  "commands.saqueadores.patrullas.apagadas": "Las patrullas están desactivadas en la configuración",
+  "commands.saqueadores.patrullas.linea": "- %s integrantes, %s min sin contacto"
 }

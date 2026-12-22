@@ -67,6 +67,20 @@ public final class SaqueadoresConfig {
         public final ForgeConfigSpec.DoubleValue damageMultiplier;
         public final ForgeConfigSpec.DoubleValue headshotMultiplierMax;
 
+        public final ForgeConfigSpec.BooleanValue patrolsEnabled;
+        public final ForgeConfigSpec.IntValue patrolMinDistance;
+        public final ForgeConfigSpec.IntValue patrolMaxDistance;
+        public final ForgeConfigSpec.IntValue playersPerPatrol;
+        public final ForgeConfigSpec.IntValue maxPatrols;
+        public final ForgeConfigSpec.IntValue patrolMinSize;
+        public final ForgeConfigSpec.IntValue patrolMaxSize;
+        public final ForgeConfigSpec.IntValue routeMin;
+        public final ForgeConfigSpec.IntValue routeMax;
+        public final ForgeConfigSpec.IntValue patrolDespawnMinutes;
+        public final ForgeConfigSpec.IntValue contactRange;
+        public final ForgeConfigSpec.IntValue patrolSpawnSeconds;
+        public final ForgeConfigSpec.IntValue allyAlertRadius;
+
         public final ForgeConfigSpec.IntValue indicatorRange;
         public final ForgeConfigSpec.DoubleValue indicatorAlertSeconds;
 
@@ -101,6 +115,22 @@ public final class SaqueadoresConfig {
             hearingGlass = b.comment("Distancia a la que se oye un vidrio roto").defineInRange("vidrio", 16, 0, 128);
             perceptionRange = b.comment("Solo se revisan jugadores a menos de esta distancia").defineInRange("alcancePercepcion", 64, 8, 256);
             perceptionInterval = b.comment("Cada cuántos ticks se revisa vista y oído").defineInRange("intervaloTicks", 5, 1, 40);
+            b.pop();
+
+            b.comment("Patrullas que aparecen solas en el Overworld").push("patrullas");
+            patrolsEnabled = b.comment("Si aparecen patrullas solas").define("activadas", true);
+            patrolMinDistance = b.comment("Distancia mínima a todo jugador para aparecer (además, fuera de su vista)").defineInRange("distanciaMin", 48, 16, 256);
+            patrolMaxDistance = b.comment("Distancia máxima al jugador elegido para aparecer").defineInRange("distanciaMax", 96, 16, 256);
+            playersPerPatrol = b.comment("Una patrulla cada tantos jugadores conectados").defineInRange("jugadoresPorPatrulla", 3, 1, 100);
+            maxPatrols = b.comment("Tope de patrullas a la vez (0 = ninguna)").defineInRange("maxPatrullas", 6, 0, 100);
+            patrolMinSize = b.comment("Integrantes mínimos").defineInRange("tamanoMin", 2, 1, 10);
+            patrolMaxSize = b.comment("Integrantes máximos").defineInRange("tamanoMax", 4, 1, 10);
+            routeMin = b.comment("El líder camina hasta un punto a por lo menos esta distancia").defineInRange("recorridoMin", 100, 8, 1000);
+            routeMax = b.comment("... y a lo sumo esta").defineInRange("recorridoMax", 200, 8, 1000);
+            patrolDespawnMinutes = b.comment("Minutos sin contacto con jugadores para desaparecer (si además están lejos)").defineInRange("minutosSinContacto", 10, 1, 600);
+            contactRange = b.comment("Un jugador a menos de esta distancia cuenta como contacto (y como cerca)").defineInRange("distanciaContacto", 64, 8, 256);
+            patrolSpawnSeconds = b.comment("Cada cuántos segundos se intenta hacer aparecer una patrulla").defineInRange("segundosEntreIntentos", 60, 5, 3600);
+            allyAlertRadius = b.comment("Al pasar a ALERTA avisa a los saqueadores a esta distancia (0 = no avisa)").defineInRange("avisoGrupo", 32, 0, 128);
             b.pop();
 
             b.comment("Indicadores \"?\" y \"!\" (cada jugador ve solo los suyos; no atraviesan paredes)").push("indicadores");

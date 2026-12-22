@@ -7,13 +7,16 @@ import com.saqueadores.awareness.Indicator;
 import com.saqueadores.awareness.IndicatorTracker;
 import com.saqueadores.awareness.Perception;
 import com.saqueadores.awareness.SuspicionTracker;
+import com.saqueadores.entity.ai.FollowLeaderGoal;
 import com.saqueadores.entity.ai.GunAttackGoal;
 import com.saqueadores.entity.ai.InvestigateGoal;
 import com.saqueadores.entity.ai.PatrolGoal;
+import com.saqueadores.entity.ai.PatrolRouteGoal;
 import com.saqueadores.entity.ai.SearchGoal;
 import com.saqueadores.loot.BackpackLoot;
 import com.saqueadores.network.IndicatorPacket;
 import com.saqueadores.network.ModNetwork;
+import com.saqueadores.patrol.PatrolData;
 import com.saqueadores.tacz.GunHandler;
 import com.saqueadores.tacz.WeaponClass;
 import com.saqueadores.tacz.WeaponLoadout;
@@ -21,7 +24,9 @@ import com.saqueadores.voice.Situation;
 import com.saqueadores.voice.VoiceController;
 import com.tacz.guns.api.item.IGun;
 import java.util.HashMap;
+import java.util.Comparator;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -85,6 +90,19 @@ public class SaqueadorEntity extends PathfinderMob implements Enemy {
     private Indicator clientIndicator = Indicator.NONE;
     private int clientIndicatorTick;
 
+    /** Grupo al que pertenece (null = suelto), si es el líder, si es una patrulla que aparece y desaparece sola. */
+    @Nullable
+    private UUID groupId;
+    private boolean leader;
+    private boolean patrol;
+    private int slot;
+    @Nullable
+    private SaqueadorEntity cachedLeader;
+    private int groupCooldown;
+    private int patrolCooldown = 100;
+    /** Mientras recibe un aviso de un compañero: no vuelve a avisar (así el aviso no se propaga en cadena). */
+    private boolean receivingAllyAlert;
+
     public SaqueadorEntity(EntityType<? extends SaqueadorEntity> type, Level level) {
         super(type, level);
         this.awareness = new SuspicionTracker(level.isClientSide ? AwarenessSettings.defaults()
@@ -128,6 +146,8 @@ public class SaqueadorEntity extends PathfinderMob implements Enemy {
         this.goalSelector.addGoal(2, new GunAttackGoal(this));
         this.goalSelector.addGoal(3, new SearchGoal(this));
         this.goalSelector.addGoal(4, new InvestigateGoal(this));
+        this.goalSelector.addGoal(5, new PatrolRouteGoal(this));
+        this.goalSelector.addGoal(5, new FollowLeaderGoal(this));
         this.goalSelector.addGoal(5, new PatrolGoal(this));
         this.goalSelector.addGoal(6, new RandomLookAroundGoal(this) {
             @Override
@@ -177,6 +197,14 @@ public class SaqueadorEntity extends PathfinderMob implements Enemy {
             updateIndicators(seconds);
             setAggressive(state() == AwarenessState.ALERTA || getTarget() != null);
         }
+        if (--groupCooldown <= 0) {
+            groupCooldown = 20;
+            updateGroup();
+        }
+        if (--patrolCooldown <= 0) {
+            patrolCooldown = 100;
+            checkPatrol();
+        }
         gun.tick();
         LivingEntity enemy = currentEnemy();
         voice.tick(state(), enemy != null && getSensing().hasLineOfSight(enemy));
@@ -189,7 +217,133 @@ public class SaqueadorEntity extends PathfinderMob implements Enemy {
         if (before != after) {
             this.entityData.set(DATA_STATE, after.ordinal());
             voice.onStateChange(before, after);
+            if (after == AwarenessState.ALERTA && !receivingAllyAlert) {
+                alertAllies();
+            }
         }
+    }
+
+    /** Avisa a los saqueadores cercanos dónde está el jugador que lo puso en ALERTA. */
+    private void alertAllies() {
+        Optional<UUID> target = awareness.target();
+        int radius = SaqueadoresConfig.COMMON.allyAlertRadius.get();
+        if (target.isEmpty() || radius <= 0) {
+            return;
+        }
+        SuspicionTracker.Vec where = awareness.pointOfInterest().orElse(Perception.vec(position()));
+        double r2 = (double) radius * radius;
+        for (SaqueadorEntity other : level().getEntitiesOfClass(SaqueadorEntity.class, getBoundingBox().inflate(radius),
+                o -> o != this && o.isAlive() && o.distanceToSqr(this) <= r2)) {
+            other.receiveAllyAlert(target.get(), where);
+        }
+    }
+
+    /** Un compañero avisa dónde está un jugador: ALERTA hacia él, sin volver a avisar a otros. */
+    public void receiveAllyAlert(UUID player, SuspicionTracker.Vec where) {
+        if (awareness.stateFor(player) == AwarenessState.ALERTA) {
+            return;
+        }
+        awareness.alertFromAlly(player, where);
+        receivingAllyAlert = true;
+        try {
+            updateState();
+        } finally {
+            receivingAllyAlert = false;
+        }
+    }
+
+    // ---------- grupos y patrullas ----------
+
+    /** Lo suma a un grupo. {@code slot} es su lugar en la fila detrás del líder. */
+    public void joinGroup(UUID id, boolean isLeader, boolean isPatrol, int slot) {
+        this.groupId = id;
+        this.leader = isLeader;
+        this.patrol = isPatrol;
+        this.slot = slot;
+    }
+
+    @Nullable
+    public UUID groupId() {
+        return groupId;
+    }
+
+    public boolean isLeader() {
+        return groupId != null && leader;
+    }
+
+    public boolean isPatrol() {
+        return patrol;
+    }
+
+    public int slot() {
+        return slot;
+    }
+
+    /** El líder de su grupo, si está cerca y vivo (null si es el líder o va suelto). */
+    @Nullable
+    public SaqueadorEntity groupLeader() {
+        SaqueadorEntity l = cachedLeader;
+        if (l != null && l.isAlive() && l.isLeader() && l.level() == level() && groupId != null
+                && groupId.equals(l.groupId)) {
+            return l;
+        }
+        return null;
+    }
+
+    /** Busca al líder; si no hay, el integrante con UUID menor pasa a serlo. */
+    private void updateGroup() {
+        if (groupId == null || leader) {
+            cachedLeader = null;
+            return;
+        }
+        if (groupLeader() != null) {
+            return;
+        }
+        List<SaqueadorEntity> mates = level().getEntitiesOfClass(SaqueadorEntity.class, getBoundingBox().inflate(48),
+                o -> o.isAlive() && groupId.equals(o.groupId));
+        for (SaqueadorEntity m : mates) {
+            if (m.leader) {
+                cachedLeader = m;
+                return;
+            }
+        }
+        SaqueadorEntity first = mates.stream().min(Comparator.comparing(Entity::getUUID)).orElse(this);
+        if (first == this) {
+            leader = true;
+            cachedLeader = null;
+        }
+    }
+
+    /**
+     * Patrulla: si nadie la ve hace rato y no hay jugadores cerca, desaparece. Si su patrulla ya no está en el
+     * registro (venció mientras no estaba cargada), desaparece enseguida.
+     */
+    public void checkPatrol() {
+        if (!patrol || groupId == null || !(level() instanceof ServerLevel server)) {
+            return;
+        }
+        PatrolData data = PatrolData.get(server);
+        long now = PatrolData.now(server);
+        if (!data.registry().contains(groupId)) {
+            discard();
+            return;
+        }
+        SaqueadoresConfig.Common cfg = SaqueadoresConfig.COMMON;
+        double r2 = Math.pow(cfg.contactRange.get(), 2);
+        boolean near = server.players().stream().anyMatch(p -> !p.isSpectator() && p.distanceToSqr(this) <= r2);
+        if (near || state() != AwarenessState.TRANQUILO) {
+            data.touch(groupId, now);
+            return;
+        }
+        if (data.registry().isExpired(groupId, now, cfg.patrolDespawnMinutes.get() * 1200L)) {
+            data.remove(groupId);
+            discard();
+        }
+    }
+
+    /** Solo para pruebas. */
+    public void setLeaderForTest(boolean isLeader) {
+        this.leader = isLeader;
     }
 
     /** Calcula el indicador de cada jugador del mundo y se lo manda si cambió (solo a los que están cerca). */
@@ -260,6 +414,9 @@ public class SaqueadorEntity extends PathfinderMob implements Enemy {
     public void die(DamageSource source) {
         if (!level().isClientSide && !isRemoved() && !dead) {
             voice.say(Situation.MUERTE);
+            if (patrol && groupId != null && level() instanceof ServerLevel server) {
+                PatrolData.get(server).memberDied(groupId);
+            }
         }
         super.die(source);
     }
@@ -315,6 +472,12 @@ public class SaqueadorEntity extends PathfinderMob implements Enemy {
             tag.put("Home", NbtUtils.writeBlockPos(home));
         }
         gun.save(tag);
+        if (groupId != null) {
+            tag.putUUID("Grupo", groupId);
+            tag.putBoolean("Lider", leader);
+            tag.putBoolean("Patrulla", patrol);
+            tag.putInt("Puesto", slot);
+        }
     }
 
     @Override
@@ -325,6 +488,12 @@ public class SaqueadorEntity extends PathfinderMob implements Enemy {
             home = NbtUtils.readBlockPos(tag.getCompound("Home"));
         }
         gun.load(tag);
+        if (tag.hasUUID("Grupo")) {
+            groupId = tag.getUUID("Grupo");
+            leader = tag.getBoolean("Lider");
+            patrol = tag.getBoolean("Patrulla");
+            slot = tag.getInt("Puesto");
+        }
     }
 
     /** Lo llama el arma al empezar a recargar (las voces llegan en la etapa 2). */

@@ -8,7 +8,7 @@ import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.util.LandRandomPos;
 import net.minecraft.world.phys.Vec3;
 
-/** TRANQUILO: camina entre puntos a 6–16 bloques de su lugar y se queda quieto un rato en cada uno. */
+/** TRANQUILO y suelto (sin grupo): camina entre puntos a 6–16 bloques de su lugar y se queda quieto en cada uno. */
 public class PatrolGoal extends Goal {
     private final SaqueadorEntity mob;
     private int pause;
@@ -20,7 +20,8 @@ public class PatrolGoal extends Goal {
 
     @Override
     public boolean canUse() {
-        if (mob.isFrozenForTest() || mob.state() != AwarenessState.TRANQUILO || mob.currentEnemy() != null) {
+        if (mob.isFrozenForTest() || mob.groupId() != null || mob.state() != AwarenessState.TRANQUILO
+                || mob.currentEnemy() != null) {
             return false;
         }
         if (pause > 0) {

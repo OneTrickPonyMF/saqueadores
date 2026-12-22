@@ -492,4 +492,131 @@ public class SaqueadorGameTests {
         h.assertTrue(back.isEmpty() != installed, "mochila " + back + " con Sophisticated Backpacks instalado: " + installed);
         h.succeed();
     }
+
+    // ---------- Etapa 3: grupos y patrullas ----------
+
+    private static List<BlockPos> abs(GameTestHelper h, BlockPos... rel) {
+        List<BlockPos> out = new java.util.ArrayList<>();
+        for (BlockPos r : rel) {
+            out.add(h.absolutePos(r));
+        }
+        return out;
+    }
+
+    private static void endGroup(GameTestHelper h, List<SaqueadorEntity> group) {
+        if (!group.isEmpty() && group.get(0).groupId() != null) {
+            com.saqueadores.patrol.PatrolData.get(h.getLevel()).remove(group.get(0).groupId());
+        }
+        group.forEach(SaqueadorEntity::discard);
+    }
+
+    @GameTest(template = T, batch = "grupo_aviso", timeoutTicks = 200)
+    public static void alertWarnsNearbyAllies(GameTestHelper h) {
+        day(h);
+        SaqueadorEntity a = frozen(h, new BlockPos(2, 2, 2));
+        SaqueadorEntity b = frozen(h, new BlockPos(13, 2, 4));
+        b.setYRot(180F);
+        b.setYBodyRot(180F);
+        b.setYHeadRot(180F);
+        lightUp(h, new BlockPos(2, 2, 12));
+        ServerPlayer p = survivalPlayer(h, new BlockPos(2, 2, 12));
+        h.runAfterDelay(120, () -> {
+            String info = sight(h, a, p);
+            removePlayer(h, p);
+            h.assertTrue(a.state() == AwarenessState.ALERTA, "el que ve: " + a.state() + info);
+            h.assertTrue(b.state() == AwarenessState.ALERTA, "el avisado: " + b.state());
+            h.assertTrue(b.awareness().target().map(p.getUUID()::equals).orElse(false), "el avisado no sabe a quién");
+            h.succeed();
+        });
+    }
+
+    @GameTest(template = T, batch = "grupo_caido", timeoutTicks = 100)
+    public static void deadAllyMakesSospecha(GameTestHelper h) {
+        SaqueadorEntity a = frozen(h, new BlockPos(2, 2, 2));
+        SaqueadorEntity b = frozen(h, new BlockPos(2, 2, 10));
+        b.setYRot(180F);
+        b.setYBodyRot(180F);
+        b.setYHeadRot(180F);
+        h.runAfterDelay(5, a::kill);
+        h.runAfterDelay(30, () -> {
+            h.assertTrue(b.state() == AwarenessState.SOSPECHA, "estado " + b.state());
+            h.succeed();
+        });
+    }
+
+    @GameTest(template = T, batch = "patrulla_crear")
+    public static void groupHasOneLeaderAndIsRegistered(GameTestHelper h) {
+        List<SaqueadorEntity> g = com.saqueadores.patrol.PatrolSpawner.spawnGroupAt(h.getLevel(),
+                abs(h, new BlockPos(3, 2, 3), new BlockPos(5, 2, 3), new BlockPos(7, 2, 3)), true,
+                net.minecraft.world.entity.MobSpawnType.EVENT);
+        UUID id = g.isEmpty() ? null : g.get(0).groupId();
+        int alive = id == null ? 0 : com.saqueadores.patrol.PatrolData.get(h.getLevel()).registry().alive(id);
+        long leaders = g.stream().filter(SaqueadorEntity::isLeader).count();
+        boolean same = g.stream().allMatch(e -> id != null && id.equals(e.groupId()) && e.isPatrol());
+        CompoundTag tag = new CompoundTag();
+        if (g.size() > 1) {
+            g.get(1).saveWithoutId(tag);
+        }
+        endGroup(h, g);
+        h.assertTrue(g.size() == 3, "aparecieron " + g.size());
+        h.assertTrue(leaders == 1, "líderes " + leaders);
+        h.assertTrue(same, "no comparten grupo");
+        h.assertTrue(alive == 3, "registro: " + alive);
+        h.assertTrue(tag.hasUUID("Grupo") && tag.getBoolean("Patrulla") && !tag.getBoolean("Lider"), "NBT " + tag);
+        h.succeed();
+    }
+
+    @GameTest(template = T, batch = "patrulla_seguir", timeoutTicks = 300)
+    public static void followerCatchesUpWithLeader(GameTestHelper h) {
+        List<SaqueadorEntity> g = com.saqueadores.patrol.PatrolSpawner.spawnGroupAt(h.getLevel(),
+                abs(h, new BlockPos(2, 2, 13), new BlockPos(2, 2, 3)), false,
+                net.minecraft.world.entity.MobSpawnType.EVENT);
+        h.assertTrue(g.size() == 2, "aparecieron " + g.size());
+        SaqueadorEntity leader = g.get(0);
+        SaqueadorEntity follower = g.get(1);
+        leader.setFrozenForTest(true);
+        h.succeedWhen(() -> {
+            double d = follower.distanceTo(leader);
+            h.assertTrue(d < 7, "distancia al líder " + Math.round(d) + ", estado " + follower.state()
+                    + ", ve al líder " + (follower.groupLeader() != null));
+            endGroup(h, g);
+        });
+    }
+
+    @GameTest(template = T, batch = "patrulla_lider", timeoutTicks = 200)
+    public static void newLeaderWhenLeaderDies(GameTestHelper h) {
+        List<SaqueadorEntity> g = com.saqueadores.patrol.PatrolSpawner.spawnGroupAt(h.getLevel(),
+                abs(h, new BlockPos(3, 2, 3), new BlockPos(5, 2, 3), new BlockPos(3, 2, 5)), true,
+                net.minecraft.world.entity.MobSpawnType.EVENT);
+        h.assertTrue(g.size() == 3, "aparecieron " + g.size());
+        g.forEach(e -> e.setFrozenForTest(true));
+        UUID id = g.get(0).groupId();
+        g.get(0).kill();
+        h.succeedWhen(() -> {
+            long leaders = g.stream().filter(e -> e.isAlive() && e.isLeader()).count();
+            int alive = com.saqueadores.patrol.PatrolData.get(h.getLevel()).registry().alive(id);
+            h.assertTrue(leaders == 1, "líderes vivos " + leaders);
+            h.assertTrue(alive == 2, "registro " + alive);
+            endGroup(h, g);
+        });
+    }
+
+    @GameTest(template = T, batch = "patrulla_fin")
+    public static void forgottenPatrolDisappears(GameTestHelper h) {
+        List<SaqueadorEntity> g = com.saqueadores.patrol.PatrolSpawner.spawnGroupAt(h.getLevel(),
+                abs(h, new BlockPos(3, 2, 3), new BlockPos(5, 2, 3)), true,
+                net.minecraft.world.entity.MobSpawnType.EVENT);
+        h.assertTrue(g.size() == 2, "aparecieron " + g.size());
+        UUID id = g.get(0).groupId();
+        com.saqueadores.patrol.PatrolData data = com.saqueadores.patrol.PatrolData.get(h.getLevel());
+        long now = com.saqueadores.patrol.PatrolData.now(h.getLevel());
+        data.setLastContact(id, now - com.saqueadores.patrol.PatrolSpawner.despawnTicks() - 20);
+        g.forEach(SaqueadorEntity::checkPatrol);
+        boolean gone = g.stream().allMatch(SaqueadorEntity::isRemoved);
+        boolean inRegistry = data.registry().contains(id);
+        endGroup(h, g);
+        h.assertTrue(gone, "siguen en el mundo");
+        h.assertFalse(inRegistry, "sigue en el registro");
+        h.succeed();
+    }
 }

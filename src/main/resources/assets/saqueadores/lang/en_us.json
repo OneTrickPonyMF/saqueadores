@@ -17,5 +17,11 @@
   "subtitles.saqueadores.voz.herido": "Raider hurts",
   "subtitles.saqueadores.voz.companero_caido": "Raider: man down",
   "subtitles.saqueadores.voz.muerte": "Raider dies",
-  "subtitles.saqueadores.voz.te_mato": "Raider gloats"
+  "subtitles.saqueadores.voz.te_mato": "Raider gloats",
+  "commands.saqueadores.patrulla": "Spawned a patrol of %s raiders",
+  "commands.saqueadores.patrulla.cancelada": "The patrol spawn was cancelled (InControl?)",
+  "commands.saqueadores.patrullas": "Patrols: %s of %s. %s",
+  "commands.saqueadores.patrullas.proximo": "Next attempt in %s s",
+  "commands.saqueadores.patrullas.apagadas": "Patrols are disabled in the config",
+  "commands.saqueadores.patrullas.linea": "- %s members, %s min without contact"
 }

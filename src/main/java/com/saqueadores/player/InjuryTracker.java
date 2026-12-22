@@ -1,9 +1,9 @@
 package com.saqueadores.player;
 
 /**
- * Decide qué sonido hace un jugador según cómo está su cuerpo. No usa clases de Minecraft: el servidor le pasa una
- * foto del estado cada medio segundo. Devuelve a lo sumo un sonido por foto (parte rota, después curado, después
- * poca vida).
+ * Decide qué le pasa a un jugador según cómo está su cuerpo. No usa clases de Minecraft: el servidor le pasa una
+ * foto del estado cada medio segundo. Devuelve a lo sumo un sonido suelto por foto (parte rota, si no curado), y
+ * dice si tiene poca vida (eso lo hace sonar el cliente, uno detrás del otro, ver {@link BreathingLoop}).
  */
 public final class InjuryTracker {
     /**
@@ -16,28 +16,28 @@ public final class InjuryTracker {
     public record Snapshot(double healthFraction, int brokenParts, int healers, boolean morphine, boolean alive,
                            boolean firstAid) {}
 
-    private static final double FIRST_LOW_DELAY = 2.0;
-    private static final double AFTER_OTHER_SOUND = 3.0;
     private static final double VANILLA_HEAL_JUMP = 0.2;
 
     private final double lowFraction;
-    private final double minInterval;
-    private final double maxInterval;
     private Snapshot prev;
-    private double lowTimer;
+    private boolean low;
 
-    public InjuryTracker(double lowFraction, double minInterval, double maxInterval) {
+    public InjuryTracker(double lowFraction) {
         this.lowFraction = lowFraction;
-        this.minInterval = minInterval;
-        this.maxInterval = Math.max(minInterval, maxInterval);
+    }
+
+    /** Si en la última foto estaba vivo y con poca vida. */
+    public boolean isLow() {
+        return low;
     }
 
     /**
-     * @param seconds    tiempo desde la foto anterior
-     * @param randomUnit número al azar en [0, 1) para la espera hasta el próximo quejido
-     * @return el sonido a reproducir, o null
+     * @param seconds    tiempo desde la foto anterior (no se usa; queda para cuando haga falta)
+     * @param randomUnit número al azar en [0, 1) (no se usa; queda para cuando haga falta)
+     * @return el sonido suelto a reproducir, o null
      */
     public PlayerSound update(Snapshot now, double seconds, double randomUnit) {
+        low = now.alive() && now.healthFraction() < lowFraction;
         if (!now.alive()) {
             prev = null;
             return null;
@@ -45,30 +45,15 @@ public final class InjuryTracker {
         Snapshot before = prev;
         prev = now;
         if (before == null) {
-            lowTimer = FIRST_LOW_DELAY;
             return null;
         }
-        boolean low = now.healthFraction() < lowFraction;
-        boolean wasLow = before.healthFraction() < lowFraction;
-        if (low && !wasLow) {
-            lowTimer = FIRST_LOW_DELAY;
-        } else if (low) {
-            lowTimer -= seconds;
-        }
-
-        PlayerSound sound = null;
         if (now.brokenParts() > before.brokenParts()) {
-            sound = PlayerSound.PARTE_ROTA;
-        } else if (healed(before, now)) {
-            sound = PlayerSound.CURADO;
-        } else if (low && lowTimer <= 1e-9) {
-            sound = PlayerSound.POCA_VIDA;
-            lowTimer = minInterval + (maxInterval - minInterval) * randomUnit;
+            return PlayerSound.PARTE_ROTA;
         }
-        if (sound != null && sound != PlayerSound.POCA_VIDA) {
-            lowTimer = Math.max(lowTimer, AFTER_OTHER_SOUND);
+        if (healed(before, now)) {
+            return PlayerSound.CURADO;
         }
-        return sound;
+        return null;
     }
 
     private static boolean healed(Snapshot before, Snapshot now) {

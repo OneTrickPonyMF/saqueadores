@@ -1,12 +1,14 @@
 package com.saqueadores.player;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.assertNull;
 
 import org.junit.Test;
 
 public class InjuryTrackerTest {
-    private final InjuryTracker t = new InjuryTracker(0.30, 10, 15);
+    private final InjuryTracker t = new InjuryTracker(0.30);
 
     private static InjuryTracker.Snapshot fa(double fraction, int broken, int healers, boolean morphine) {
         return new InjuryTracker.Snapshot(fraction, broken, healers, morphine, true, true);
@@ -30,25 +32,23 @@ public class InjuryTrackerTest {
     }
 
     @Test
-    public void lowHealthRepeatsWithPause() {
+    public void lowHealthIsAStateNotASound() {
         t.update(fa(1, 0, 0, false), 0.5, 0);
+        assertFalse(t.isLow());
         assertNull(t.update(fa(0.2, 0, 0, false), 0.5, 0));
-        // el primero a los 2 s de entrar en poca vida
-        assertNull(t.update(fa(0.2, 0, 0, false), 1.0, 0));
-        assertEquals(PlayerSound.POCA_VIDA, t.update(fa(0.2, 0, 0, false), 1.0, 0));
-        // el siguiente entre 10 y 15 s después (con 0 al azar: 10 s)
-        for (int i = 0; i < 19; i++) {
-            assertNull("paso " + i, t.update(fa(0.2, 0, 0, false), 0.5, 0));
+        assertTrue(t.isLow());
+        for (int i = 0; i < 100; i++) {
+            assertNull("poca vida ya no es un sonido suelto", t.update(fa(0.2, 0, 0, false), 0.5, 0));
         }
-        assertEquals(PlayerSound.POCA_VIDA, t.update(fa(0.2, 0, 0, false), 0.5, 0));
+        t.update(fa(0.5, 0, 0, false), 0.5, 0);
+        assertFalse(t.isLow());
     }
 
     @Test
-    public void notLowNoBreathing() {
-        t.update(fa(1, 0, 0, false), 0.5, 0);
-        for (int i = 0; i < 100; i++) {
-            assertNull(t.update(fa(0.5, 0, 0, false), 0.5, 0));
-        }
+    public void deadIsNotLow() {
+        t.update(fa(0.2, 0, 0, false), 0.5, 0);
+        t.update(new InjuryTracker.Snapshot(0, 3, 0, false, false, true), 0.5, 0);
+        assertFalse(t.isLow());
     }
 
     @Test

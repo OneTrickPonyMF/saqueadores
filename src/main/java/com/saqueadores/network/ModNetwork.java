@@ -23,6 +23,11 @@ public final class ModNetwork {
                 .decoder(IndicatorPacket::decode)
                 .consumerMainThread(IndicatorPacket::handle)
                 .add();
+        CHANNEL.messageBuilder(LowHealthPacket.class, 1, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(LowHealthPacket::encode)
+                .decoder(LowHealthPacket::decode)
+                .consumerMainThread(LowHealthPacket::handle)
+                .add();
     }
 
     public static void send(ServerPlayer player, Object message) {

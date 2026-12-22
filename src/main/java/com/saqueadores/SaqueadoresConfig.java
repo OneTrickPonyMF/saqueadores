@@ -151,10 +151,10 @@ public final class SaqueadoresConfig {
 
             b.comment("Sonidos del jugador herido (parte rota, poca vida, curado); los audios van en el paquete de voces").push("jugador");
             playerSoundsEnabled = b.comment("Si suenan").define("activados", true);
-            playerSoundRange = b.comment("Distancia a la que los oyen otros jugadores").defineInRange("alcance", 16, 1, 128);
+            playerSoundRange = b.comment("Distancia a la que los oyen otros jugadores (el de poca vida se oye a 16 como cualquier sonido)").defineInRange("alcance", 16, 1, 128);
             lowHealthPercent = b.comment("Por debajo de este porcentaje de vida se queja / respira agitado").defineInRange("pocaVidaPorcentaje", 30, 1, 99);
-            lowHealthMinSeconds = b.comment("Segundos mínimos entre quejidos con poca vida").defineInRange("pocaVidaSegundosMin", 10, 1, 600);
-            lowHealthMaxSeconds = b.comment("Segundos máximos entre quejidos con poca vida").defineInRange("pocaVidaSegundosMax", 15, 1, 600);
+            lowHealthMinSeconds = b.comment("Pausa mínima en segundos entre quejidos con poca vida (desde que termina el anterior)").defineInRange("pocaVidaSegundosMin", 10, 1, 600);
+            lowHealthMaxSeconds = b.comment("Pausa máxima en segundos entre quejidos con poca vida").defineInRange("pocaVidaSegundosMax", 15, 1, 600);
             raidersHearInjured = b.comment("Si los saqueadores oyen los quejidos (pasan a SOSPECHA)").define("saqueadoresOyen", false);
             raidersHearInjuredRange = b.comment("Distancia a la que los saqueadores oyen los quejidos").defineInRange("saqueadoresOyenDistancia", 8, 1, 64);
             b.pop();

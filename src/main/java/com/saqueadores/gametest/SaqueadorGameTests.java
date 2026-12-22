@@ -672,15 +672,15 @@ public class SaqueadorGameTests {
             receivedSound(p, "nada");
             p.setHealth(4F);
         });
-        h.runAfterDelay(100, () -> {
-            boolean low = receivedSound(p, "voz.jugador_poca_vida");
+        h.runAfterDelay(60, () -> {
+            boolean low = receivedModPacket(p);
             p.setHealth(p.getMaxHealth());
             if (!low) {
                 removePlayer(h, p);
             }
-            h.assertTrue(low, "con poca vida no se quejó");
+            h.assertTrue(low, "con poca vida no se avisó al cliente");
         });
-        h.runAfterDelay(125, () -> {
+        h.runAfterDelay(85, () -> {
             boolean healed = receivedSound(p, "voz.jugador_curado");
             removePlayer(h, p);
             h.assertTrue(healed, "al curarse no sonó el alivio");

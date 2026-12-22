@@ -70,6 +70,12 @@ public final class SaqueadoresConfig {
         public final ForgeConfigSpec.DoubleValue damageMultiplier;
         public final ForgeConfigSpec.DoubleValue headshotMultiplierMax;
 
+        public final ForgeConfigSpec.IntValue campMinMembers;
+        public final ForgeConfigSpec.IntValue campMaxMembers;
+        public final ForgeConfigSpec.IntValue campRespawnDays;
+        public final ForgeConfigSpec.IntValue campRespawnPlayerDistance;
+        public final ForgeConfigSpec.IntValue campRadius;
+
         public final ForgeConfigSpec.BooleanValue patrolsEnabled;
         public final ForgeConfigSpec.IntValue patrolMinDistance;
         public final ForgeConfigSpec.IntValue patrolMaxDistance;
@@ -134,6 +140,14 @@ public final class SaqueadoresConfig {
             hearingGlass = b.comment("Distancia a la que se oye un vidrio roto").defineInRange("vidrio", 16, 0, 128);
             perceptionRange = b.comment("Solo se revisan jugadores a menos de esta distancia").defineInRange("alcancePercepcion", 64, 8, 256);
             perceptionInterval = b.comment("Cada cuántos ticks se revisa vista y oído").defineInRange("intervaloTicks", 5, 1, 40);
+            b.pop();
+
+            b.comment("Campamentos (aparecen al generar terreno nuevo; su frecuencia está en los archivos de generación del mod)").push("campamentos");
+            campMinMembers = b.comment("Saqueadores mínimos por campamento").defineInRange("miembrosMin", 3, 1, 12);
+            campMaxMembers = b.comment("Saqueadores máximos por campamento").defineInRange("miembrosMax", 6, 1, 12);
+            campRespawnDays = b.comment("Días de juego que tarda en volver la gente después de que muere el último").defineInRange("diasReaparicion", 14, 1, 365);
+            campRespawnPlayerDistance = b.comment("No vuelve la gente si hay un jugador a menos de esta distancia").defineInRange("distanciaJugador", 64, 0, 256);
+            campRadius = b.comment("Radio del campamento: dónde se buscan cofres y camas").defineInRange("radio", 16, 4, 48);
             b.pop();
 
             b.comment("Patrullas que aparecen solas en el Overworld").push("patrullas");

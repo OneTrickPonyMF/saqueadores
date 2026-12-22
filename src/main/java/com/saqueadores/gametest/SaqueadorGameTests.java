@@ -698,4 +698,119 @@ public class SaqueadorGameTests {
         h.assertTrue(Math.abs(health - max * 0.25F) < 0.01F, "vida " + health + " de " + max);
         h.succeed();
     }
+
+    // ---------- Etapa 4: campamentos ----------
+
+    private static List<SaqueadorEntity> campMembers(GameTestHelper h, BlockPos core) {
+        return h.getLevel().getEntitiesOfClass(SaqueadorEntity.class, new AABB(core).inflate(48),
+                e -> e.isAlive() && core.equals(e.campPos()));
+    }
+
+    private static com.saqueadores.camp.CampRegistry.Camp camp(GameTestHelper h, BlockPos core) {
+        return com.saqueadores.camp.CampData.get(h.getLevel()).registry()
+                .get(com.saqueadores.camp.CampData.key(h.getLevel(), core));
+    }
+
+    private static void emptyAndAge(GameTestHelper h, BlockPos core) {
+        campMembers(h, core).forEach(SaqueadorEntity::kill);
+        com.saqueadores.camp.CampData data = com.saqueadores.camp.CampData.get(h.getLevel());
+        long now = com.saqueadores.camp.CampData.now(h.getLevel());
+        data.setEmptySince(com.saqueadores.camp.CampData.key(h.getLevel(), core),
+                now - 15 * com.saqueadores.camp.CampRules.DAY_TICKS);
+    }
+
+    private static com.saqueadores.block.CampCoreBlockEntity coreEntity(GameTestHelper h, BlockPos core) {
+        return (com.saqueadores.block.CampCoreBlockEntity) h.getLevel().getBlockEntity(core);
+    }
+
+    @GameTest(template = "campamento/casa_barricada", batch = "campamento_gente", timeoutTicks = 200)
+    public static void campSpawnsPeopleAndRecordsChests(GameTestHelper h) {
+        BlockPos core = h.absolutePos(new BlockPos(8, 0, 12));
+        h.succeedWhen(() -> {
+            com.saqueadores.camp.CampRegistry.Camp c = camp(h, core);
+            h.assertTrue(c != null && c.initialized, "el campamento no se inició");
+            List<SaqueadorEntity> members = campMembers(h, core);
+            h.assertTrue(c.alive >= 3 && c.alive <= 6, "con vida según el registro: " + c.alive);
+            h.assertTrue(members.size() == c.alive, "en el mundo " + members.size() + ", registro " + c.alive);
+            h.assertTrue(members.stream().anyMatch(e -> e.campRole() == com.saqueadores.camp.CampRole.GUARDIA)
+                    && members.stream().anyMatch(e -> e.campRole() == com.saqueadores.camp.CampRole.SENTADO),
+                    "faltan guardias o sentados");
+            h.assertTrue(c.chests.size() == 4, "cofres y barriles anotados: " + c.chests.size());
+            members.forEach(SaqueadorEntity::discard);
+        });
+    }
+
+    @GameTest(template = "campamento/control_ruta", batch = "campamento_reaparece", timeoutTicks = 200)
+    public static void emptyCampRespawnsAfterDaysAndRefillsChests(GameTestHelper h) {
+        BlockPos core = h.absolutePos(new BlockPos(8, 0, 13));
+        h.runAfterDelay(40, () -> {
+            com.saqueadores.camp.CampRegistry.Camp c = camp(h, core);
+            h.assertTrue(c != null && c.initialized, "el campamento no se inició");
+            List<Long> chests = List.copyOf(c.chests);
+            for (long l : chests) {
+                if (h.getLevel().getBlockEntity(BlockPos.of(l))
+                        instanceof net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity box) {
+                    box.setLootTable(null, 0L);
+                    box.clearContent();
+                }
+            }
+            emptyAndAge(h, core);
+            h.assertTrue(c.alive == 0, "siguen con vida: " + c.alive);
+            com.saqueadores.camp.CampManager.check(h.getLevel(), core, coreEntity(h, core));
+            h.assertTrue(c.alive >= 3, "no volvió la gente: " + c.alive);
+            h.assertTrue(c.emptySince == -1, "sigue figurando vacío");
+            for (long l : chests) {
+                var be = h.getLevel().getBlockEntity(BlockPos.of(l));
+                h.assertTrue(be instanceof net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity
+                        && be.saveWithoutMetadata().contains("LootTable"), "cofre sin recargar en " + BlockPos.of(l));
+            }
+            campMembers(h, core).forEach(SaqueadorEntity::discard);
+            h.succeed();
+        });
+    }
+
+    @GameTest(template = "campamento/estacion_servicio", batch = "campamento_cama", timeoutTicks = 200)
+    public static void bedInCampStopsRespawn(GameTestHelper h) {
+        BlockPos core = h.absolutePos(new BlockPos(8, 0, 13));
+        h.runAfterDelay(40, () -> {
+            com.saqueadores.camp.CampRegistry.Camp c = camp(h, core);
+            h.assertTrue(c != null && c.initialized, "el campamento no se inició");
+            h.setBlock(new BlockPos(3, 1, 7), Blocks.RED_BED);
+            emptyAndAge(h, core);
+            com.saqueadores.camp.CampManager.check(h.getLevel(), core, coreEntity(h, core));
+            h.assertTrue(c.alive == 0, "volvió la gente con una cama en el campamento: " + c.alive);
+            h.succeed();
+        });
+    }
+
+    @GameTest(template = T, batch = "campamento_botin")
+    public static void campLootHasItemsAndSometimesGuns(GameTestHelper h) {
+        net.minecraft.world.level.storage.loot.LootTable table = h.getLevel().getServer().getLootData()
+                .getLootTable(com.saqueadores.camp.CampManager.LOOT);
+        boolean gun = false;
+        for (int i = 0; i < 40; i++) {
+            var params = new net.minecraft.world.level.storage.loot.LootParams.Builder(h.getLevel())
+                    .withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.ORIGIN,
+                            Vec3.atCenterOf(h.absolutePos(new BlockPos(4, 2, 4))))
+                    .create(net.minecraft.world.level.storage.loot.parameters.LootContextParamSets.CHEST);
+            List<ItemStack> items = table.getRandomItems(params);
+            h.assertTrue(!items.isEmpty(), "cofre vacío");
+            gun |= items.stream().anyMatch(st -> com.tacz.guns.api.item.IGun.getIGunOrNull(st) != null);
+        }
+        h.assertTrue(gun, "en 40 cofres no salió ningún arma");
+        h.succeed();
+    }
+
+    @GameTest(template = T, batch = "campamento_registro")
+    public static void campStructureIsRegistered(GameTestHelper h) {
+        boolean structure = h.getLevel().registryAccess()
+                .registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE)
+                .containsKey(new net.minecraft.resources.ResourceLocation(SaqueadoresMod.MOD_ID, "campamento"));
+        h.assertTrue(structure, "la estructura saqueadores:campamento no está registrada");
+        for (String type : com.saqueadores.command.SaqueadorCommand.CAMP_TYPES) {
+            h.assertTrue(h.getLevel().getStructureManager().get(new net.minecraft.resources.ResourceLocation(
+                    SaqueadoresMod.MOD_ID, "campamento/" + type)).isPresent(), "falta la plantilla " + type);
+        }
+        h.succeed();
+    }
 }

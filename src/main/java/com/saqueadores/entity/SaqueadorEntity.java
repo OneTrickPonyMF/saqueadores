@@ -7,6 +7,10 @@ import com.saqueadores.awareness.Indicator;
 import com.saqueadores.awareness.IndicatorTracker;
 import com.saqueadores.awareness.Perception;
 import com.saqueadores.awareness.SuspicionTracker;
+import com.saqueadores.camp.CampManager;
+import com.saqueadores.camp.CampRole;
+import com.saqueadores.entity.ai.CampFireGoal;
+import com.saqueadores.entity.ai.CampGuardGoal;
 import com.saqueadores.entity.ai.FollowLeaderGoal;
 import com.saqueadores.entity.ai.GunAttackGoal;
 import com.saqueadores.entity.ai.InvestigateGoal;
@@ -68,6 +72,8 @@ import net.minecraft.world.level.ServerLevelAccessor;
 public class SaqueadorEntity extends PathfinderMob implements Enemy {
     public static final int VARIANTS = 4;
 
+    private static final EntityDataAccessor<Boolean> DATA_SITTING =
+            SynchedEntityData.defineId(SaqueadorEntity.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Integer> DATA_STATE =
             SynchedEntityData.defineId(SaqueadorEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> DATA_VARIANT =
@@ -100,6 +106,12 @@ public class SaqueadorEntity extends PathfinderMob implements Enemy {
     private SaqueadorEntity cachedLeader;
     private int groupCooldown;
     private int patrolCooldown = 100;
+    /** Campamento al que pertenece (posición del núcleo; null si no es de un campamento), rol y asiento. */
+    @Nullable
+    private BlockPos campPos;
+    private CampRole campRole = CampRole.GUARDIA;
+    private int campSeat;
+
     /** Mientras recibe un aviso de un compañero: no vuelve a avisar (así el aviso no se propaga en cadena). */
     private boolean receivingAllyAlert;
 
@@ -137,6 +149,7 @@ public class SaqueadorEntity extends PathfinderMob implements Enemy {
     protected void defineSynchedData() {
         super.defineSynchedData();
         this.entityData.define(DATA_STATE, 0);
+        this.entityData.define(DATA_SITTING, false);
         this.entityData.define(DATA_VARIANT, 0);
     }
 
@@ -146,6 +159,8 @@ public class SaqueadorEntity extends PathfinderMob implements Enemy {
         this.goalSelector.addGoal(2, new GunAttackGoal(this));
         this.goalSelector.addGoal(3, new SearchGoal(this));
         this.goalSelector.addGoal(4, new InvestigateGoal(this));
+        this.goalSelector.addGoal(5, new CampFireGoal(this));
+        this.goalSelector.addGoal(5, new CampGuardGoal(this));
         this.goalSelector.addGoal(5, new PatrolRouteGoal(this));
         this.goalSelector.addGoal(5, new FollowLeaderGoal(this));
         this.goalSelector.addGoal(5, new PatrolGoal(this));
@@ -201,6 +216,9 @@ public class SaqueadorEntity extends PathfinderMob implements Enemy {
             updateIndicators(seconds);
             setAggressive(state() == AwarenessState.ALERTA || getTarget() != null);
         }
+        if (isSitting() && (state() != AwarenessState.TRANQUILO || currentEnemy() != null)) {
+            setSitting(false);
+        }
         if (--groupCooldown <= 0) {
             groupCooldown = 20;
             updateGroup();
@@ -253,6 +271,37 @@ public class SaqueadorEntity extends PathfinderMob implements Enemy {
             updateState();
         } finally {
             receivingAllyAlert = false;
+        }
+    }
+
+    // ---------- campamentos ----------
+
+    public void joinCamp(BlockPos core, CampRole role, int seat) {
+        this.campPos = core.immutable();
+        this.campRole = role;
+        this.campSeat = seat;
+    }
+
+    @Nullable
+    public BlockPos campPos() {
+        return campPos;
+    }
+
+    public CampRole campRole() {
+        return campRole;
+    }
+
+    public int campSeat() {
+        return campSeat;
+    }
+
+    public boolean isSitting() {
+        return this.entityData.get(DATA_SITTING);
+    }
+
+    public void setSitting(boolean sitting) {
+        if (sitting != isSitting()) {
+            this.entityData.set(DATA_SITTING, sitting);
         }
     }
 
@@ -421,6 +470,9 @@ public class SaqueadorEntity extends PathfinderMob implements Enemy {
             if (patrol && groupId != null && level() instanceof ServerLevel server) {
                 PatrolData.get(server).memberDied(groupId);
             }
+            if (campPos != null && level() instanceof ServerLevel server) {
+                CampManager.memberDied(server, campPos);
+            }
         }
         super.die(source);
     }
@@ -480,6 +532,11 @@ public class SaqueadorEntity extends PathfinderMob implements Enemy {
             tag.put("Home", NbtUtils.writeBlockPos(home));
         }
         gun.save(tag);
+        if (campPos != null) {
+            tag.put("Campamento", NbtUtils.writeBlockPos(campPos));
+            tag.putString("Rol", campRole.name());
+            tag.putInt("Asiento", campSeat);
+        }
         if (groupId != null) {
             tag.putUUID("Grupo", groupId);
             tag.putBoolean("Lider", leader);
@@ -496,6 +553,15 @@ public class SaqueadorEntity extends PathfinderMob implements Enemy {
             home = NbtUtils.readBlockPos(tag.getCompound("Home"));
         }
         gun.load(tag);
+        if (tag.contains("Campamento")) {
+            campPos = NbtUtils.readBlockPos(tag.getCompound("Campamento"));
+            try {
+                campRole = CampRole.valueOf(tag.getString("Rol"));
+            } catch (IllegalArgumentException ex) {
+                campRole = CampRole.GUARDIA;
+            }
+            campSeat = tag.getInt("Asiento");
+        }
         if (tag.hasUUID("Grupo")) {
             groupId = tag.getUUID("Grupo");
             leader = tag.getBoolean("Lider");

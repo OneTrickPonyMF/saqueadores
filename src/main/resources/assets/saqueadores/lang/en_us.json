@@ -27,5 +27,15 @@
   "subtitles.saqueadores.voz.jugador_parte_rota": "Player screams in pain",
   "subtitles.saqueadores.voz.jugador_poca_vida": "Player breathes heavily",
   "subtitles.saqueadores.voz.jugador_curado": "Player sighs in relief",
-  "commands.saqueadores.vida": "Your health is now %s %%"
+  "commands.saqueadores.vida": "Your health is now %s %%",
+  "block.saqueadores.nucleo_campamento": "Camp core",
+  "commands.saqueadores.campamento": "Camp %s placed (raiders appear in a few seconds)",
+  "commands.saqueadores.campamento.no_existe": "There is no camp called %s",
+  "commands.saqueadores.campamento.adelantar": "The camp %s blocks away will respawn on its next check if nobody is within %s blocks and there are no beds or claims",
+  "commands.saqueadores.campamento.ninguno": "No camps nearby (within 64 blocks)",
+  "commands.saqueadores.campamentos": "Registered camps: %s",
+  "commands.saqueadores.campamentos.lleno": "- %s at %s: %s alive",
+  "commands.saqueadores.campamentos.vacio": "- %s at %s: empty, respawns in %s days",
+  "commands.saqueadores.campamentos.sin_iniciar": "- %s at %s: not populated yet (nobody came close)",
+  "commands.saqueadores.campamento.con_gente": "That camp still has %s alive"
 }

@@ -3,6 +3,7 @@ package com.saqueadores.command;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.saqueadores.SaqueadoresConfig;
+import com.saqueadores.SaqueadoresMod;
 import com.saqueadores.entity.SaqueadorEntity;
 import com.saqueadores.patrol.PatrolData;
 import com.saqueadores.patrol.PatrolMath;
@@ -13,6 +14,7 @@ import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.player.Player;
@@ -20,7 +22,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.RegisterCommandsEvent;
 
-/** /saqueador spawn [cantidad], estado, patrulla [tamaño], patrullas y vida <porcentaje> (para probar). */
+/** /saqueador spawn, estado, patrulla, patrullas, campamento, campamentos y vida (para probar). */
 public final class SaqueadorCommand {
     private SaqueadorCommand() {}
 
@@ -43,6 +45,13 @@ public final class SaqueadorCommand {
                                 .executes(c -> patrulla(c.getSource(), IntegerArgumentType.getInteger(c, "tamano")))))
                 .then(Commands.literal("patrullas")
                         .executes(c -> patrullas(c.getSource())))
+                .then(Commands.literal("campamento")
+                        .then(Commands.literal("adelantar").executes(c -> adelantar(c.getSource())))
+                        .then(Commands.argument("tipo", com.mojang.brigadier.arguments.StringArgumentType.word())
+                                .suggests((c, b) -> net.minecraft.commands.SharedSuggestionProvider.suggest(CAMP_TYPES, b))
+                                .executes(c -> campamento(c.getSource(),
+                                        com.mojang.brigadier.arguments.StringArgumentType.getString(c, "tipo")))))
+                .then(Commands.literal("campamentos").executes(c -> campamentos(c.getSource())))
                 .then(Commands.literal("vida")
                         .then(Commands.argument("porcentaje", IntegerArgumentType.integer(1, 100))
                                 .executes(c -> vida(c.getSource(), IntegerArgumentType.getInteger(c, "porcentaje"))))));
@@ -93,6 +102,89 @@ public final class SaqueadorCommand {
             out.add(level.getBlockState(p).getCollisionShape(level, p).isEmpty() ? p : pos);
         }
         return out;
+    }
+
+    public static final List<String> CAMP_TYPES = List.of("casa_barricada", "control_ruta", "estacion_servicio");
+
+    /** Pone un campamento centrado donde está quien usa el comando (el piso reemplaza el bloque de abajo). */
+    public static int campamento(CommandSourceStack src, String type) {
+        ServerLevel level = src.getLevel();
+        ResourceLocation id = new ResourceLocation(SaqueadoresMod.MOD_ID, "campamento/" + type);
+        java.util.Optional<net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate> t =
+                level.getStructureManager().get(id);
+        if (!CAMP_TYPES.contains(type) || t.isEmpty()) {
+            src.sendFailure(Component.translatable("commands.saqueadores.campamento.no_existe", type));
+            return 0;
+        }
+        net.minecraft.core.Vec3i size = t.get().getSize();
+        BlockPos origin = BlockPos.containing(src.getPosition()).below().offset(-size.getX() / 2, 0, -size.getZ() / 2);
+        t.get().placeInWorld(level, origin, origin,
+                new net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings(), level.random, 2);
+        com.saqueadores.camp.CampManager.afterManualPlace(level, origin, size.getX(), size.getY(), size.getZ());
+        src.sendSuccess(() -> Component.translatable("commands.saqueadores.campamento", type), true);
+        return 1;
+    }
+
+    /** Hace que el campamento vacío más cercano (a menos de 64 bloques) reaparezca en su próxima revisión. */
+    public static int adelantar(CommandSourceStack src) {
+        ServerLevel level = src.getLevel();
+        com.saqueadores.camp.CampData data = com.saqueadores.camp.CampData.get(level);
+        String dim = level.dimension().location().toString();
+        String best = null;
+        double bestD = 64 * 64;
+        for (String key : data.registry().all().keySet()) {
+            if (!com.saqueadores.camp.CampData.dimensionOf(key).equals(dim)) {
+                continue;
+            }
+            double d = com.saqueadores.camp.CampData.posOf(key).distToCenterSqr(src.getPosition());
+            if (d < bestD) {
+                bestD = d;
+                best = key;
+            }
+        }
+        if (best == null) {
+            src.sendFailure(Component.translatable("commands.saqueadores.campamento.ninguno"));
+            return 0;
+        }
+        com.saqueadores.camp.CampRegistry.Camp camp = data.registry().get(best);
+        if (camp.alive > 0) {
+            src.sendFailure(Component.translatable("commands.saqueadores.campamento.con_gente", camp.alive));
+            return 0;
+        }
+        SaqueadoresConfig.Common cfg = SaqueadoresConfig.COMMON;
+        data.setEmptySince(best, com.saqueadores.camp.CampData.now(level)
+                - cfg.campRespawnDays.get() * com.saqueadores.camp.CampRules.DAY_TICKS - 1);
+        int dist = (int) Math.sqrt(bestD);
+        int need = cfg.campRespawnPlayerDistance.get();
+        src.sendSuccess(() -> Component.translatable("commands.saqueadores.campamento.adelantar", dist, need), false);
+        return 1;
+    }
+
+    /** Lista los campamentos registrados y su estado. */
+    public static int campamentos(CommandSourceStack src) {
+        ServerLevel level = src.getLevel();
+        com.saqueadores.camp.CampData data = com.saqueadores.camp.CampData.get(level);
+        long now = com.saqueadores.camp.CampData.now(level);
+        int days = SaqueadoresConfig.COMMON.campRespawnDays.get();
+        var all = data.registry().all();
+        src.sendSuccess(() -> Component.translatable("commands.saqueadores.campamentos", all.size()), false);
+        for (var e : all.entrySet()) {
+            BlockPos p = com.saqueadores.camp.CampData.posOf(e.getKey());
+            String where = p.getX() + " " + p.getY() + " " + p.getZ();
+            com.saqueadores.camp.CampRegistry.Camp c = e.getValue();
+            Component line;
+            if (!c.initialized) {
+                line = Component.translatable("commands.saqueadores.campamentos.sin_iniciar", c.type, where);
+            } else if (c.alive > 0) {
+                line = Component.translatable("commands.saqueadores.campamentos.lleno", c.type, where, c.alive);
+            } else {
+                long left = c.emptySince < 0 ? days
+                        : Math.max(0, days - (now - c.emptySince) / com.saqueadores.camp.CampRules.DAY_TICKS);
+                line = Component.translatable("commands.saqueadores.campamentos.vacio", c.type, where, left);
+            }
+            src.sendSuccess(() -> line, false);
+        }
+        return all.size();
     }
 
     /** Para probar los sonidos del jugador: deja su vida en ese porcentaje (con First Aid, cada parte). */

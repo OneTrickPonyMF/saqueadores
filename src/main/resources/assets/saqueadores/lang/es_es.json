@@ -27,5 +27,15 @@
   "subtitles.saqueadores.voz.jugador_parte_rota": "Jugador grita de dolor",
   "subtitles.saqueadores.voz.jugador_poca_vida": "Jugador respira con dificultad",
   "subtitles.saqueadores.voz.jugador_curado": "Jugador se alivia",
-  "commands.saqueadores.vida": "Tu vida quedó en %s %%"
+  "commands.saqueadores.vida": "Tu vida quedó en %s %%",
+  "block.saqueadores.nucleo_campamento": "Núcleo de campamento",
+  "commands.saqueadores.campamento": "Campamento %s puesto (la gente aparece en unos segundos)",
+  "commands.saqueadores.campamento.no_existe": "No existe el campamento %s",
+  "commands.saqueadores.campamento.adelantar": "El campamento a %s bloques va a reaparecer en la próxima revisión si no hay nadie a %s bloques, ni camas ni reclamo",
+  "commands.saqueadores.campamento.ninguno": "No hay campamentos cerca (a menos de 64 bloques)",
+  "commands.saqueadores.campamentos": "Campamentos registrados: %s",
+  "commands.saqueadores.campamentos.lleno": "- %s en %s: %s con vida",
+  "commands.saqueadores.campamentos.vacio": "- %s en %s: vacío, reaparece en %s días",
+  "commands.saqueadores.campamentos.sin_iniciar": "- %s en %s: todavía sin gente (nadie pasó cerca)",
+  "commands.saqueadores.campamento.con_gente": "Ese campamento todavía tiene %s con vida"
 }

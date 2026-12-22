@@ -4,6 +4,8 @@ import com.mojang.logging.LogUtils;
 import com.saqueadores.awareness.NoiseEvents;
 import com.saqueadores.combat.CombatEvents;
 import com.saqueadores.network.ModNetwork;
+import com.saqueadores.registry.ModBlocks;
+import com.saqueadores.registry.ModLoot;
 import com.saqueadores.patrol.PatrolSpawner;
 import com.saqueadores.player.PlayerSounds;
 import com.saqueadores.command.SaqueadorCommand;
@@ -26,6 +28,9 @@ public class SaqueadoresMod {
     public SaqueadoresMod() {
         IEventBus modBus = FMLJavaModLoadingContext.get().getModEventBus();
         ModEntities.ENTITIES.register(modBus);
+        ModBlocks.BLOCKS.register(modBus);
+        ModBlocks.BLOCK_ENTITIES.register(modBus);
+        ModLoot.LOOT_FUNCTIONS.register(modBus);
         ModItems.ITEMS.register(modBus);
         ModSounds.SOUNDS.register(modBus);
         modBus.addListener(ModEntities::onAttributes);

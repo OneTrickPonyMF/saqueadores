@@ -40,6 +40,7 @@ public class SaqueadorRenderer extends HumanoidMobRenderer<SaqueadorEntity, Play
                 : (armed ? HumanoidModel.ArmPose.ITEM : HumanoidModel.ArmPose.EMPTY);
         model.leftArmPose = HumanoidModel.ArmPose.EMPTY;
         super.render(entity, yaw, partialTicks, pose, buffers, light);
+        IndicatorRenderer.render(entity, partialTicks, pose, buffers, this.entityRenderDispatcher);
     }
 
     @Override

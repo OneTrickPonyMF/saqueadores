@@ -3,6 +3,8 @@ package com.saqueadores.entity;
 import com.saqueadores.SaqueadoresConfig;
 import com.saqueadores.awareness.AwarenessSettings;
 import com.saqueadores.awareness.AwarenessState;
+import com.saqueadores.awareness.Indicator;
+import com.saqueadores.awareness.IndicatorTracker;
 import com.saqueadores.awareness.Perception;
 import com.saqueadores.awareness.SuspicionTracker;
 import com.saqueadores.entity.ai.GunAttackGoal;
@@ -10,13 +12,19 @@ import com.saqueadores.entity.ai.InvestigateGoal;
 import com.saqueadores.entity.ai.PatrolGoal;
 import com.saqueadores.entity.ai.SearchGoal;
 import com.saqueadores.loot.BackpackLoot;
+import com.saqueadores.network.IndicatorPacket;
+import com.saqueadores.network.ModNetwork;
 import com.saqueadores.tacz.GunHandler;
 import com.saqueadores.tacz.WeaponClass;
 import com.saqueadores.tacz.WeaponLoadout;
 import com.saqueadores.voice.Situation;
 import com.saqueadores.voice.VoiceController;
 import com.tacz.guns.api.item.IGun;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
@@ -25,6 +33,8 @@ import net.minecraft.nbt.NbtUtils;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
@@ -66,10 +76,21 @@ public class SaqueadorEntity extends PathfinderMob implements Enemy {
     private int perceptionCooldown;
     private boolean frozenForTest;
 
+    /** Lo último que se le mandó a cada jugador sobre su indicador, y en qué tick. */
+    private record Sent(Indicator indicator, int tick) {}
+
+    private final IndicatorTracker indicators;
+    private final Map<UUID, Sent> sentIndicators = new HashMap<>();
+    /** Solo en el cliente: el indicador que ve este jugador, y el tick en que apareció. */
+    private Indicator clientIndicator = Indicator.NONE;
+    private int clientIndicatorTick;
+
     public SaqueadorEntity(EntityType<? extends SaqueadorEntity> type, Level level) {
         super(type, level);
         this.awareness = new SuspicionTracker(level.isClientSide ? AwarenessSettings.defaults()
                 : SaqueadoresConfig.COMMON.awareness());
+        this.indicators = new IndicatorTracker(level.isClientSide ? 3.0
+                : SaqueadoresConfig.COMMON.indicatorAlertSeconds.get());
         if (getNavigation() instanceof GroundPathNavigation nav) {
             nav.setCanOpenDoors(true);
         }
@@ -153,6 +174,7 @@ public class SaqueadorEntity extends PathfinderMob implements Enemy {
             Perception.sample(this, seconds);
             awareness.tick(seconds);
             updateState();
+            updateIndicators(seconds);
             setAggressive(state() == AwarenessState.ALERTA || getTarget() != null);
         }
         gun.tick();
@@ -168,6 +190,57 @@ public class SaqueadorEntity extends PathfinderMob implements Enemy {
             this.entityData.set(DATA_STATE, after.ordinal());
             voice.onStateChange(before, after);
         }
+    }
+
+    /** Calcula el indicador de cada jugador del mundo y se lo manda si cambió (solo a los que están cerca). */
+    private void updateIndicators(double seconds) {
+        if (!(level() instanceof ServerLevel server)) {
+            return;
+        }
+        int range = SaqueadoresConfig.COMMON.indicatorRange.get();
+        double r2 = (double) range * range;
+        AwarenessState overall = awareness.state();
+        double alert = awareness.settings().alertThreshold();
+        Set<UUID> present = new HashSet<>();
+        for (ServerPlayer p : server.players()) {
+            UUID id = p.getUUID();
+            present.add(id);
+            Indicator ind = indicators.update(id, awareness.stateFor(id), awareness.suspicion(id), alert, overall,
+                    seconds);
+            boolean near = range > 0 && !isInvisible() && p.distanceToSqr(this) <= r2;
+            Indicator now = near ? ind : Indicator.NONE;
+            Sent last = sentIndicators.get(id);
+            int since = last == null ? Integer.MAX_VALUE : tickCount - last.tick();
+            if (IndicatorTracker.needsSend(last == null ? null : last.indicator(), now, since)) {
+                ModNetwork.send(p, new IndicatorPacket(getId(), now));
+                sentIndicators.put(id, new Sent(now, tickCount));
+            }
+        }
+        sentIndicators.keySet().retainAll(present);
+        indicators.retainOnly(present);
+    }
+
+    /** Lo último que se le mandó a un jugador (para las pruebas); NONE si nada. */
+    public Indicator indicatorSentTo(UUID player) {
+        Sent s = sentIndicators.get(player);
+        return s == null ? Indicator.NONE : s.indicator();
+    }
+
+    /** Solo en el cliente: llega un indicador nuevo del servidor. */
+    public void setClientIndicator(Indicator indicator) {
+        if (indicator.kind() != clientIndicator.kind()) {
+            clientIndicatorTick = tickCount;
+        }
+        clientIndicator = indicator;
+    }
+
+    public Indicator clientIndicator() {
+        return clientIndicator;
+    }
+
+    /** Ticks desde que apareció el indicador actual (para la animación). */
+    public int clientIndicatorAge() {
+        return tickCount - clientIndicatorTick;
     }
 
     @Override

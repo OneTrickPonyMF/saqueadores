@@ -48,6 +48,8 @@ public class SaqueadorGameTests {
     private static final String T = "gametest/plataforma";
     private static final List<String> GLOCK = List.of("tacz:glock_17");
     private static final AtomicInteger PLAYERS = new AtomicInteger();
+    /** Canal falso de cada jugador de prueba: ahí quedan los paquetes que le manda el servidor. */
+    private static final java.util.Map<UUID, EmbeddedChannel> CHANNELS = new java.util.concurrent.ConcurrentHashMap<>();
 
     // ---------- ayudas ----------
 
@@ -73,6 +75,7 @@ public class SaqueadorGameTests {
         Connection connection = new Connection(PacketFlow.SERVERBOUND);
         EmbeddedChannel channel = new EmbeddedChannel(connection);
         channel.attr(Connection.ATTRIBUTE_PROTOCOL).set(ConnectionProtocol.PLAY);
+        CHANNELS.put(p.getUUID(), channel);
         level.getServer().getPlayerList().placeNewPlayer(connection, p);
         p.setGameMode(creative ? GameType.CREATIVE : GameType.SURVIVAL);
         Vec3 abs = h.absoluteVec(Vec3.atBottomCenterOf(rel));
@@ -82,6 +85,21 @@ public class SaqueadorGameTests {
 
     private static void removePlayer(GameTestHelper h, ServerPlayer p) {
         h.getLevel().getServer().getPlayerList().remove(p);
+        CHANNELS.remove(p.getUUID());
+    }
+
+    /** Vacía los paquetes que recibió el jugador y dice si alguno era del canal del mod. */
+    private static boolean receivedModPacket(ServerPlayer p) {
+        EmbeddedChannel ch = CHANNELS.get(p.getUUID());
+        boolean found = false;
+        Object o;
+        while (ch != null && (o = ch.readOutbound()) != null) {
+            if (o instanceof net.minecraft.network.protocol.game.ClientboundCustomPayloadPacket c
+                    && c.getIdentifier().equals(com.saqueadores.network.ModNetwork.CHANNEL_ID)) {
+                found = true;
+            }
+        }
+        return found;
     }
 
     /** Saqueador quieto mirando hacia +Z (sigue viendo y oyendo). */
@@ -268,6 +286,38 @@ public class SaqueadorGameTests {
         });
     }
 
+    @GameTest(template = T, batch = "indicador", timeoutTicks = 220)
+    public static void indicatorQuestionThenExclamationThenNothing(GameTestHelper h) {
+        day(h);
+        SaqueadorEntity e = frozen(h, new BlockPos(2, 2, 2));
+        lightUp(h, new BlockPos(2, 2, 12));
+        ServerPlayer p = survivalPlayer(h, new BlockPos(2, 2, 12));
+        AtomicBoolean question = new AtomicBoolean();
+        AtomicBoolean exclaim = new AtomicBoolean();
+        h.onEachTick(() -> {
+            com.saqueadores.awareness.Indicator i = e.indicatorSentTo(p.getUUID());
+            if (i.kind() == com.saqueadores.awareness.Indicator.Kind.SOSPECHA && i.fill() > 0) {
+                question.set(true);
+            }
+            if (i.kind() == com.saqueadores.awareness.Indicator.Kind.ALERTA) {
+                exclaim.set(true);
+            }
+        });
+        h.runAfterDelay(180, () -> {
+            com.saqueadores.awareness.Indicator last = e.indicatorSentTo(p.getUUID());
+            boolean packet = receivedModPacket(p);
+            String info = sight(h, e, p);
+            removePlayer(h, p);
+            h.assertTrue(question.get(), "nunca mostró el ?" + info);
+            h.assertTrue(exclaim.get(), "nunca mostró el !" + info);
+            h.assertTrue(e.state() == AwarenessState.ALERTA, "estado " + e.state() + info);
+            h.assertTrue(last.kind() == com.saqueadores.awareness.Indicator.Kind.NONE,
+                    "en combate no debería haber indicador: " + last);
+            h.assertTrue(packet, "el jugador no recibió ningún paquete del mod");
+            h.succeed();
+        });
+    }
+
     @GameTest(template = T, batch = "vista_pared", timeoutTicks = 200)
     public static void wallBlocksSight(GameTestHelper h) {
         day(h);
@@ -277,6 +327,8 @@ public class SaqueadorGameTests {
             removePlayer(h, p);
             h.assertTrue(e.state() == AwarenessState.TRANQUILO, "estado " + e.state());
             h.assertTrue(e.awareness().suspicion(p.getUUID()) == 0, "sospecha " + e.awareness().suspicion(p.getUUID()));
+            h.assertTrue(e.indicatorSentTo(p.getUUID()).kind() == com.saqueadores.awareness.Indicator.Kind.NONE,
+                    "detrás de la pared no tiene que haber indicador");
             h.succeed();
         });
     }

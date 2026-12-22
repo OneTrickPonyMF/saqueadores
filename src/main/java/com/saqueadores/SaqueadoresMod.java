@@ -3,6 +3,7 @@ package com.saqueadores;
 import com.mojang.logging.LogUtils;
 import com.saqueadores.awareness.NoiseEvents;
 import com.saqueadores.combat.CombatEvents;
+import com.saqueadores.network.ModNetwork;
 import com.saqueadores.command.SaqueadorCommand;
 import com.saqueadores.registry.ModEntities;
 import com.saqueadores.registry.ModItems;
@@ -28,6 +29,8 @@ public class SaqueadoresMod {
         modBus.addListener(ModEntities::onAttributes);
         modBus.addListener(ModItems::onCreativeTab);
         ModLoadingContext.get().registerConfig(ModConfig.Type.COMMON, SaqueadoresConfig.SPEC);
+        ModLoadingContext.get().registerConfig(ModConfig.Type.CLIENT, SaqueadoresConfig.CLIENT_SPEC);
+        ModNetwork.register();
 
         MinecraftForge.EVENT_BUS.addListener(SaqueadorCommand::onRegisterCommands);
         MinecraftForge.EVENT_BUS.register(NoiseEvents.class);

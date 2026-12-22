@@ -10,11 +10,26 @@ import org.apache.commons.lang3.tuple.Pair;
 public final class SaqueadoresConfig {
     public static final ForgeConfigSpec SPEC;
     public static final Common COMMON;
+    public static final ForgeConfigSpec CLIENT_SPEC;
+    public static final Client CLIENT;
 
     static {
         Pair<Common, ForgeConfigSpec> pair = new ForgeConfigSpec.Builder().configure(Common::new);
         COMMON = pair.getLeft();
         SPEC = pair.getRight();
+        Pair<Client, ForgeConfigSpec> client = new ForgeConfigSpec.Builder().configure(Client::new);
+        CLIENT = client.getLeft();
+        CLIENT_SPEC = client.getRight();
+    }
+
+    /** Configuración de cada jugador (archivo config/saqueadores-client.toml). */
+    public static final class Client {
+        public final ForgeConfigSpec.BooleanValue showIndicators;
+
+        Client(ForgeConfigSpec.Builder b) {
+            showIndicators = b.comment("Mostrar los indicadores \"?\" y \"!\" arriba de los saqueadores")
+                    .define("mostrarIndicadores", true);
+        }
     }
 
     private SaqueadoresConfig() {}
@@ -52,6 +67,9 @@ public final class SaqueadoresConfig {
         public final ForgeConfigSpec.DoubleValue damageMultiplier;
         public final ForgeConfigSpec.DoubleValue headshotMultiplierMax;
 
+        public final ForgeConfigSpec.IntValue indicatorRange;
+        public final ForgeConfigSpec.DoubleValue indicatorAlertSeconds;
+
         public final ForgeConfigSpec.ConfigValue<List<? extends String>> pistolas;
         public final ForgeConfigSpec.ConfigValue<List<? extends String>> subfusiles;
         public final ForgeConfigSpec.ConfigValue<List<? extends String>> escopetas;
@@ -83,6 +101,11 @@ public final class SaqueadoresConfig {
             hearingGlass = b.comment("Distancia a la que se oye un vidrio roto").defineInRange("vidrio", 16, 0, 128);
             perceptionRange = b.comment("Solo se revisan jugadores a menos de esta distancia").defineInRange("alcancePercepcion", 64, 8, 256);
             perceptionInterval = b.comment("Cada cuántos ticks se revisa vista y oído").defineInRange("intervaloTicks", 5, 1, 40);
+            b.pop();
+
+            b.comment("Indicadores \"?\" y \"!\" (cada jugador ve solo los suyos; no atraviesan paredes)").push("indicadores");
+            indicatorRange = b.comment("Distancia hasta la que se ven los indicadores").defineInRange("distancia", 32, 0, 128);
+            indicatorAlertSeconds = b.comment("Segundos que se ve el \"!\" al pasar a ALERTA").defineInRange("segundosAlerta", 3.0, 0.0, 30.0);
             b.pop();
 
             b.comment("Combate y armas").push("combate");

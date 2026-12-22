@@ -64,4 +64,24 @@ public class BreathingLoopTest {
         assertFalse(silentTicks(200));
         assertTrue(loop.tick(false, 200, 300, 0));
     }
+
+    @Test
+    public void interruptCutsAndWaitsFullPause() {
+        loop.setLow(true);
+        silentTicks(40);
+        assertTrue(loop.tick(false, 200, 300, 0));
+        for (int i = 0; i < 100; i++) {
+            loop.tick(true, 200, 300, 0);
+        }
+        // suena el alivio: se corta el audio y espera la pausa entera antes del siguiente
+        loop.interrupt();
+        assertFalse(silentTicks(200));
+        assertTrue(loop.tick(false, 200, 300, 0));
+    }
+
+    @Test
+    public void interruptWhileNotLowDoesNothing() {
+        loop.interrupt();
+        assertFalse(silentTicks(300));
+    }
 }

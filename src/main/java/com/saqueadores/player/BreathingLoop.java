@@ -22,6 +22,16 @@ public final class BreathingLoop {
         low = isLow;
     }
 
+    /**
+     * Sonó el alivio de curado: el audio actual se corta (eso lo hace quien lo reproduce) y el siguiente espera la
+     * pausa entera, como si el anterior acabara de terminar.
+     */
+    public void interrupt() {
+        if (low) {
+            playing = true;
+        }
+    }
+
     public boolean isLow() {
         return low;
     }

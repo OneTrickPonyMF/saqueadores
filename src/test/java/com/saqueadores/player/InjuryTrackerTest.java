@@ -45,24 +45,21 @@ public class InjuryTrackerTest {
     }
 
     @Test
-    public void bandageSilencesLowWhileHealing() {
+    public void bandageKeepsGroaningUntilAboveLow() {
         t.update(fa(0.2, 0, 0, false), 0.5, 0);
         assertTrue(t.isLow());
         assertEquals(PlayerSound.CURADO, t.update(fa(0.2, 0, 1, false), 0.5, 0));
-        assertFalse("al sonar el alivio se corta el quejido", t.isLow());
-        for (int i = 0; i < 60; i++) {
-            t.update(fa(0.22, 0, 1, false), 0.5, 0);
-            assertFalse("mientras la venda cura, no vuelve", t.isLow());
-        }
-        // terminó de curar y sigue con poca vida: después de la pausa, vuelve
+        assertTrue("con venda sigue el quejido (el alivio solo corta el audio de ese momento)", t.isLow());
         for (int i = 0; i < 20; i++) {
-            t.update(fa(0.25, 0, 0, false), 0.5, 0);
+            t.update(fa(0.25, 0, 1, false), 0.5, 0);
+            assertTrue(t.isLow());
         }
-        assertTrue(t.isLow());
+        t.update(fa(0.35, 0, 1, false), 0.5, 0);
+        assertFalse("por encima de poca vida, se detiene", t.isLow());
     }
 
     @Test
-    public void morphineSilencesLowWhileActive() {
+    public void morphineStopsGroaning() {
         t.update(fa(0.2, 0, 0, false), 0.5, 0);
         assertEquals(PlayerSound.CURADO, t.update(fa(0.2, 0, 0, true), 0.5, 0));
         assertFalse(t.isLow());
@@ -70,20 +67,15 @@ public class InjuryTrackerTest {
             t.update(fa(0.2, 0, 0, true), 0.5, 0);
             assertFalse(t.isLow());
         }
+        t.update(fa(0.2, 0, 0, false), 0.5, 0);
+        assertTrue("se fue el efecto de la morfina y sigue con poca vida", t.isLow());
     }
 
     @Test
-    public void vanillaHealCutsLowForAWhile() {
+    public void vanillaHealStillLowKeepsGroaning() {
         t.update(vanilla(0.05), 0.5, 0);
-        assertTrue(t.isLow());
         assertEquals(PlayerSound.CURADO, t.update(vanilla(0.27), 0.5, 0));
-        assertFalse(t.isLow());
-        for (int i = 0; i < 19; i++) {
-            t.update(vanilla(0.27), 0.5, 0);
-            assertFalse("paso " + i, t.isLow());
-        }
-        t.update(vanilla(0.27), 0.5, 0);
-        assertTrue("a los 10 s vuelve si sigue con poca vida", t.isLow());
+        assertTrue(t.isLow());
     }
 
     @Test

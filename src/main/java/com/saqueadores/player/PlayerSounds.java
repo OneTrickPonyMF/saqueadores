@@ -63,7 +63,7 @@ public final class PlayerSounds {
             if (s != null) {
                 play(p, s);
             }
-            updateLow(p, t.isLow());
+            updateLow(p, t.isLow(), s == PlayerSound.CURADO);
         }
         TRACKERS.keySet().retainAll(online);
         LOW_SENT.keySet().retainAll(online);
@@ -85,17 +85,21 @@ public final class PlayerSounds {
         return new InjuryTracker.Snapshot(fraction, 0, 0, false, p.isAlive() && !p.isDeadOrDying(), false);
     }
 
-    /** Avisa si cambió (o, mientras tenga poca vida, cada 2 s) a él y a los jugadores cercanos. */
-    private static void updateLow(ServerPlayer p, boolean low) {
+    /**
+     * Avisa si cambió (o, mientras tenga poca vida, cada 2 s) a él y a los jugadores cercanos. Si sonó el alivio,
+     * avisa que se corte el audio que esté sonando.
+     */
+    private static void updateLow(ServerPlayer p, boolean low, boolean cut) {
         long[] last = LOW_SENT.get(p.getUUID());
         boolean wasLow = last != null && last[0] == 1;
         boolean due = low && (last == null || ticks - last[1] >= LOW_RESEND_TICKS);
-        if (low == wasLow && !due) {
+        boolean cutNow = cut && (low || wasLow);
+        if (low == wasLow && !due && !cutNow) {
             return;
         }
         LOW_SENT.put(p.getUUID(), new long[] {low ? 1 : 0, ticks});
         SaqueadoresConfig.Common cfg = SaqueadoresConfig.COMMON;
-        LowHealthPacket msg = new LowHealthPacket(p.getId(), low, cfg.lowHealthMinSeconds.get() * 20,
+        LowHealthPacket msg = new LowHealthPacket(p.getId(), low, cutNow, cfg.lowHealthMinSeconds.get() * 20,
                 cfg.lowHealthMaxSeconds.get() * 20);
         double r = cfg.playerSoundRange.get() + 16.0;
         for (ServerPlayer other : p.serverLevel().players()) {

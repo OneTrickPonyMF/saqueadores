@@ -54,6 +54,10 @@ public final class ClientBreathing {
         }
         Entry e = ENTRIES.computeIfAbsent(msg.entityId(), k -> new Entry());
         e.loop.setLow(true);
+        if (msg.cut()) {
+            stop(e);
+            e.loop.interrupt();
+        }
         e.minPause = msg.pauseMinTicks();
         e.maxPause = msg.pauseMaxTicks();
         e.lastRefresh = ticks;

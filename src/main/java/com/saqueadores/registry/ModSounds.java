@@ -1,6 +1,7 @@
 package com.saqueadores.registry;
 
 import com.saqueadores.SaqueadoresMod;
+import com.saqueadores.player.PlayerSound;
 import com.saqueadores.voice.Situation;
 import java.util.EnumMap;
 import java.util.Map;
@@ -29,7 +30,21 @@ public final class ModSounds {
         }
     }
 
+    private static final Map<PlayerSound, RegistryObject<SoundEvent>> PLAYER = new EnumMap<>(PlayerSound.class);
+
+    static {
+        for (PlayerSound s : PlayerSound.values()) {
+            String name = "voz." + s.id();
+            PLAYER.put(s, SOUNDS.register(name, () -> SoundEvent.createVariableRangeEvent(
+                    new ResourceLocation(SaqueadoresMod.MOD_ID, name))));
+        }
+    }
+
     private ModSounds() {}
+
+    public static SoundEvent player(PlayerSound s) {
+        return PLAYER.get(s).get();
+    }
 
     public static SoundEvent voice(Situation s) {
         return VOICES.get(s).get();

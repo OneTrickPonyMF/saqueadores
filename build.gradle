@@ -44,6 +44,13 @@ minecraft {
     }
 }
 
+// Clases mínimas de la API de First Aid, solo para compilar (en el juego se usan las de First Aid, si está).
+sourceSets {
+    firstaidStubs {
+        java { srcDirs = ['src/firstaid_stubs/java'] }
+    }
+}
+
 repositories {
     maven {
         name = "Modrinth (TACZ)"
@@ -60,6 +67,9 @@ dependencies {
     // TACZ: obligatorio para el jugador, pero no va dentro del .jar
     compileOnly fg.deobf("maven.modrinth:SzzJttH8:${tacz_version_id}")
     runtimeOnly fg.deobf("maven.modrinth:SzzJttH8:${tacz_version_id}")
+
+    // First Aid es opcional: se compila contra un esqueleto de su API y se usa solo si está instalado
+    compileOnly sourceSets.firstaidStubs.output
 
     // Pruebas de la lógica pura (sin Minecraft)
     testImplementation 'junit:junit:4.13.2'

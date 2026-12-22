@@ -23,5 +23,8 @@
   "commands.saqueadores.patrullas": "Patrullas: %s de %s. %s",
   "commands.saqueadores.patrullas.proximo": "Próximo intento en %s s",
   "commands.saqueadores.patrullas.apagadas": "Las patrullas están desactivadas en la configuración",
-  "commands.saqueadores.patrullas.linea": "- %s integrantes, %s min sin contacto"
+  "commands.saqueadores.patrullas.linea": "- %s integrantes, %s min sin contacto",
+  "subtitles.saqueadores.voz.jugador_parte_rota": "Jugador grita de dolor",
+  "subtitles.saqueadores.voz.jugador_poca_vida": "Jugador respira con dificultad",
+  "subtitles.saqueadores.voz.jugador_curado": "Jugador se alivia"
 }

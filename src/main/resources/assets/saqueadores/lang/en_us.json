@@ -23,5 +23,8 @@
   "commands.saqueadores.patrullas": "Patrols: %s of %s. %s",
   "commands.saqueadores.patrullas.proximo": "Next attempt in %s s",
   "commands.saqueadores.patrullas.apagadas": "Patrols are disabled in the config",
-  "commands.saqueadores.patrullas.linea": "- %s members, %s min without contact"
+  "commands.saqueadores.patrullas.linea": "- %s members, %s min without contact",
+  "subtitles.saqueadores.voz.jugador_parte_rota": "Player screams in pain",
+  "subtitles.saqueadores.voz.jugador_poca_vida": "Player breathes heavily",
+  "subtitles.saqueadores.voz.jugador_curado": "Player sighs in relief"
 }

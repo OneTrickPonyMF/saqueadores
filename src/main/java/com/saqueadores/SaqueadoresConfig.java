@@ -81,6 +81,14 @@ public final class SaqueadoresConfig {
         public final ForgeConfigSpec.IntValue patrolSpawnSeconds;
         public final ForgeConfigSpec.IntValue allyAlertRadius;
 
+        public final ForgeConfigSpec.BooleanValue playerSoundsEnabled;
+        public final ForgeConfigSpec.IntValue playerSoundRange;
+        public final ForgeConfigSpec.IntValue lowHealthPercent;
+        public final ForgeConfigSpec.IntValue lowHealthMinSeconds;
+        public final ForgeConfigSpec.IntValue lowHealthMaxSeconds;
+        public final ForgeConfigSpec.BooleanValue raidersHearInjured;
+        public final ForgeConfigSpec.IntValue raidersHearInjuredRange;
+
         public final ForgeConfigSpec.IntValue indicatorRange;
         public final ForgeConfigSpec.DoubleValue indicatorAlertSeconds;
 
@@ -139,6 +147,16 @@ public final class SaqueadoresConfig {
             contactRange = b.comment("Un jugador a menos de esta distancia cuenta como contacto (y como cerca)").defineInRange("distanciaContacto", 64, 8, 256);
             patrolSpawnSeconds = b.comment("Cada cuántos segundos se intenta hacer aparecer una patrulla").defineInRange("segundosEntreIntentos", 60, 5, 3600);
             allyAlertRadius = b.comment("Al pasar a ALERTA avisa a los saqueadores a esta distancia (0 = no avisa)").defineInRange("avisoGrupo", 32, 0, 128);
+            b.pop();
+
+            b.comment("Sonidos del jugador herido (parte rota, poca vida, curado); los audios van en el paquete de voces").push("jugador");
+            playerSoundsEnabled = b.comment("Si suenan").define("activados", true);
+            playerSoundRange = b.comment("Distancia a la que los oyen otros jugadores").defineInRange("alcance", 16, 1, 128);
+            lowHealthPercent = b.comment("Por debajo de este porcentaje de vida se queja / respira agitado").defineInRange("pocaVidaPorcentaje", 30, 1, 99);
+            lowHealthMinSeconds = b.comment("Segundos mínimos entre quejidos con poca vida").defineInRange("pocaVidaSegundosMin", 10, 1, 600);
+            lowHealthMaxSeconds = b.comment("Segundos máximos entre quejidos con poca vida").defineInRange("pocaVidaSegundosMax", 15, 1, 600);
+            raidersHearInjured = b.comment("Si los saqueadores oyen los quejidos (pasan a SOSPECHA)").define("saqueadoresOyen", false);
+            raidersHearInjuredRange = b.comment("Distancia a la que los saqueadores oyen los quejidos").defineInRange("saqueadoresOyenDistancia", 8, 1, 64);
             b.pop();
 
             b.comment("Indicadores \"?\" y \"!\" (cada jugador ve solo los suyos; no atraviesan paredes)").push("indicadores");

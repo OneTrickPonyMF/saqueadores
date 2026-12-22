@@ -88,6 +88,21 @@ public class SaqueadorGameTests {
         CHANNELS.remove(p.getUUID());
     }
 
+    /** Vacía los paquetes que recibió el jugador y dice si alguno era el sonido {@code saqueadores:<path>}. */
+    private static boolean receivedSound(ServerPlayer p, String path) {
+        EmbeddedChannel ch = CHANNELS.get(p.getUUID());
+        boolean found = false;
+        Object o;
+        while (ch != null && (o = ch.readOutbound()) != null) {
+            if (o instanceof net.minecraft.network.protocol.game.ClientboundSoundPacket sp
+                    && sp.getSound().value().getLocation().equals(new net.minecraft.resources.ResourceLocation(
+                            SaqueadoresMod.MOD_ID, path))) {
+                found = true;
+            }
+        }
+        return found;
+    }
+
     /** Vacía los paquetes que recibió el jugador y dice si alguno era del canal del mod. */
     private static boolean receivedModPacket(ServerPlayer p) {
         EmbeddedChannel ch = CHANNELS.get(p.getUUID());
@@ -646,5 +661,30 @@ public class SaqueadorGameTests {
         h.assertTrue(gone, "siguen en el mundo");
         h.assertFalse(inRegistry, "sigue en el registro");
         h.succeed();
+    }
+
+    // ---------- Sonidos del jugador herido ----------
+
+    @GameTest(template = T, batch = "jugador_sonidos", timeoutTicks = 200)
+    public static void injuredPlayerGroansAndSighsWhenHealed(GameTestHelper h) {
+        ServerPlayer p = survivalPlayer(h, new BlockPos(4, 2, 4));
+        h.runAfterDelay(5, () -> {
+            receivedSound(p, "nada");
+            p.setHealth(4F);
+        });
+        h.runAfterDelay(100, () -> {
+            boolean low = receivedSound(p, "voz.jugador_poca_vida");
+            p.setHealth(p.getMaxHealth());
+            if (!low) {
+                removePlayer(h, p);
+            }
+            h.assertTrue(low, "con poca vida no se quejó");
+        });
+        h.runAfterDelay(125, () -> {
+            boolean healed = receivedSound(p, "voz.jugador_curado");
+            removePlayer(h, p);
+            h.assertTrue(healed, "al curarse no sonó el alivio");
+            h.succeed();
+        });
     }
 }

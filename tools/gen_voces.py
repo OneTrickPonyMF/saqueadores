@@ -14,7 +14,8 @@ import sys
 import unicodedata
 
 SITUACIONES = ["charla", "sospecha", "falsa_alarma", "contacto", "combate", "recarga", "granada", "herido",
-               "companero_caido", "muerte", "te_mato"]
+               "companero_caido", "muerte", "te_mato",
+               "jugador_parte_rota", "jugador_poca_vida", "jugador_curado"]
 EXTS = (".mp3", ".m4a", ".wav", ".ogg", ".aac", ".flac", ".opus", ".wma", ".mp4")
 FILTER = ("silenceremove=start_periods=1:start_threshold=-45dB:start_silence=0.05,areverse,"
           "silenceremove=start_periods=1:start_threshold=-45dB:start_silence=0.05,areverse,"

@@ -32,7 +32,7 @@ public final class PatrolRegistry {
     public void touch(UUID id, long now) {
         Entry e = patrols.get(id);
         if (e != null) {
-            e.lastContact = Math.max(e.lastContact, now);
+            e.lastContact = now;
         }
     }
 
@@ -63,14 +63,26 @@ public final class PatrolRegistry {
     /** Pasaron más de {@code timeout} ticks sin contacto (o la patrulla no existe). */
     public boolean isExpired(UUID id, long now, long timeout) {
         Entry e = patrols.get(id);
+        if (e != null) {
+            clampFuture(e, now);
+        }
         return e == null || now - e.lastContact > timeout;
+    }
+
+    /** Un contacto "en el futuro" (el mundo volvió a una hora anterior) cuenta como ahora. */
+    private static void clampFuture(Entry e, long now) {
+        if (e.lastContact > now) {
+            e.lastContact = now;
+        }
     }
 
     /** Borra las patrullas vencidas (también las que no están cargadas) y dice cuántas borró. */
     public int pruneExpired(long now, long timeout) {
         int n = 0;
         for (Iterator<Entry> it = patrols.values().iterator(); it.hasNext(); ) {
-            if (now - it.next().lastContact > timeout) {
+            Entry e = it.next();
+            clampFuture(e, now);
+            if (now - e.lastContact > timeout) {
                 it.remove();
                 n++;
             }

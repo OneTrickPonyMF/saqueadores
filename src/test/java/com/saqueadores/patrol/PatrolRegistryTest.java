@@ -54,4 +54,12 @@ public class PatrolRegistryTest {
         assertFalse(r.contains(a));
         assertTrue(r.contains(b));
     }
+
+    @Test
+    public void contactInTheFutureCountsAsNow() {
+        r.register(a, 3, 50000);
+        assertFalse(r.isExpired(a, 1000, 12000));
+        assertFalse(r.isExpired(a, 1000 + 12000, 12000));
+        assertTrue("ya no queda colgada para siempre", r.isExpired(a, 1000 + 12001, 12000));
+    }
 }

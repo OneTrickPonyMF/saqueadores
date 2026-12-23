@@ -26,6 +26,7 @@ public class GunAttackGoal extends Goal {
     private int reactionLeft;
     private int fireCooldown;
     private int burstLeft;
+    private final RepathTimer repath = new RepathTimer();
     private int strafeTicks;
     private float strafeDir = 1;
     private int meleeCooldown;
@@ -51,6 +52,7 @@ public class GunAttackGoal extends Goal {
 
     @Override
     public void start() {
+        repath.reset();
         enemy = mob.currentEnemy();
         SaqueadoresConfig.Common cfg = SaqueadoresConfig.COMMON;
         int min = cfg.reactionMinTicks.get();
@@ -134,16 +136,22 @@ public class GunAttackGoal extends Goal {
         double dist = mob.distanceTo(enemy);
         if (dist > c.maxRange) {
             mob.getMoveControl().strafe(0, 0);
-            mob.getNavigation().moveTo(enemy, 1.0);
+            if (repath.due(dist, mob.getNavigation().isDone(), mob.getRandom().nextDouble())) {
+                mob.getNavigation().moveTo(enemy, 1.0);
+            }
             return;
         }
         if (dist < c.minRange) {
+            if (!mob.getNavigation().isDone()) {
+                return;
+            }
             Vec3 away = DefaultRandomPos.getPosAway(mob, 8, 4, enemy.position());
             if (away != null) {
                 mob.getNavigation().moveTo(away.x, away.y, away.z, 1.0);
                 return;
             }
         }
+        repath.reset();
         mob.getNavigation().stop();
         if (--strafeTicks <= 0) {
             strafeTicks = 20 + mob.getRandom().nextInt(21);
@@ -155,13 +163,18 @@ public class GunAttackGoal extends Goal {
     private void meleeTick() {
         double dist = mob.distanceTo(enemy);
         if (mob.getMainHandItem().isEmpty() && mob.getHealth() < mob.getMaxHealth() * 0.5) {
-            Vec3 away = DefaultRandomPos.getPosAway(mob, 16, 7, enemy.position());
-            if (away != null) {
-                mob.getNavigation().moveTo(away.x, away.y, away.z, 1.1);
+            if (mob.getNavigation().isDone()) {
+                Vec3 away = DefaultRandomPos.getPosAway(mob, 16, 7, enemy.position());
+                if (away != null) {
+                    mob.getNavigation().moveTo(away.x, away.y, away.z, 1.1);
+                }
             }
             return;
         }
-        mob.getNavigation().moveTo(enemy, 1.1);
+        if (repath.due(dist, mob.getNavigation().isDone(), mob.getRandom().nextDouble())) {
+            mob.getNavigation().moveTo(enemy, 1.1);
+        }
+        mob.getLookControl().setLookAt(enemy, 30F, 30F);
         if (--meleeCooldown <= 0 && dist < 2.5) {
             meleeCooldown = 20;
             mob.swing(InteractionHand.MAIN_HAND);

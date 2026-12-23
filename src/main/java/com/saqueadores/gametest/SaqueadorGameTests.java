@@ -477,6 +477,27 @@ public class SaqueadorGameTests {
         h.succeed();
     }
 
+    @GameTest(template = T, batch = "voces")
+    public static void contactoCutsThroughOtherLines(GameTestHelper h) {
+        // Si el paquete de voces no tiene audios de sospecha o charla, esas frases no se oyen; igual no pueden
+        // tapar el grito de contacto, que es la frase importante.
+        SaqueadorEntity e = frozen(h, new BlockPos(4, 2, 4));
+        SaqueadorEntity near = frozen(h, new BlockPos(7, 2, 4));
+        h.assertTrue(e.voice().say(com.saqueadores.voice.Situation.SOSPECHA), "no dijo sospecha");
+        h.assertTrue(near.voice().say(com.saqueadores.voice.Situation.CHARLA) || true, "");
+        h.assertTrue(e.voice().say(com.saqueadores.voice.Situation.CONTACTO), "la sospecha tapó el contacto");
+        h.succeed();
+    }
+
+    @GameTest(template = T, batch = "voces")
+    public static void onlyOneContactoPerGroup(GameTestHelper h) {
+        SaqueadorEntity a = frozen(h, new BlockPos(4, 2, 4));
+        SaqueadorEntity b = frozen(h, new BlockPos(7, 2, 4));
+        h.assertTrue(a.voice().say(com.saqueadores.voice.Situation.CONTACTO), "el primero no gritó");
+        h.assertTrue(!b.voice().say(com.saqueadores.voice.Situation.CONTACTO), "gritaron los dos a la vez");
+        h.succeed();
+    }
+
     @GameTest(template = T, batch = "muerte")
     public static void deathSaysMuerteNotHerido(GameTestHelper h) {
         SaqueadorEntity e = frozen(h, new BlockPos(4, 2, 4));

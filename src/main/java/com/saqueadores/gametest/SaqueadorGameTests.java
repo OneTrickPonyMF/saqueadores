@@ -314,6 +314,25 @@ public class SaqueadorGameTests {
 
     // ---------- Tarea 6: percepción y comportamiento ----------
 
+    @GameTest(template = T, batch = "zona_protegida", timeoutTicks = 200)
+    public static void protectedPlayerIsNotATarget(GameTestHelper h) {
+        // Igual que seesPlayerInFront, pero el jugador está en una zona protegida: no cuenta.
+        day(h);
+        SaqueadorEntity e = frozen(h, new BlockPos(2, 2, 2));
+        lightUp(h, new BlockPos(2, 2, 12));
+        ServerPlayer p = survivalPlayer(h, new BlockPos(2, 2, 12));
+        double cx = p.getX();
+        double cz = p.getZ();
+        com.saqueadores.api.ProtectedAreas.register("prueba_zona",
+                (lvl, x, y, z) -> (x - cx) * (x - cx) + (z - cz) * (z - cz) <= 9);
+        h.runAfterDelay(120, () -> {
+            com.saqueadores.api.ProtectedAreas.unregister("prueba_zona");
+            removePlayer(h, p);
+            h.assertTrue(e.state() == AwarenessState.TRANQUILO, "estado " + e.state());
+            h.succeed();
+        });
+    }
+
     @GameTest(template = T, batch = "vista_frente", timeoutTicks = 200)
     public static void seesPlayerInFront(GameTestHelper h) {
         day(h);

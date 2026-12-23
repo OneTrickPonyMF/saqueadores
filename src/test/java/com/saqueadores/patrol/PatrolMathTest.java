@@ -34,4 +34,16 @@ public class PatrolMathTest {
         assertEquals(3, PatrolMath.size(0.5, 3, 3));
         assertEquals("min y max al revés se ordenan", 3, PatrolMath.size(0.5, 4, 2));
     }
+
+    @Test
+    public void firstAllowedSkipsBlockedCandidates() {
+        int[] calls = {0};
+        double[] got = PatrolMath.firstAllowed(8, i -> new double[]{calls[0]++, 0}, c -> c[0] < 3);
+        org.junit.Assert.assertArrayEquals(new double[]{3, 0}, got, 1e-9);
+    }
+
+    @Test
+    public void firstAllowedGivesNullWhenAllBlocked() {
+        org.junit.Assert.assertNull(PatrolMath.firstAllowed(8, i -> new double[]{i, 0}, c -> true));
+    }
 }

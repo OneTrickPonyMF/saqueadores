@@ -156,6 +156,10 @@ public final class PatrolSpawner {
     public static List<SaqueadorEntity> spawnGroupAt(ServerLevel level, List<BlockPos> positions, boolean patrol,
                                                      MobSpawnType type) {
         List<SaqueadorEntity> out = new ArrayList<>();
+        if (patrol) {
+            positions = positions.stream().filter(p -> !com.saqueadores.api.ProtectedAreas.isProtected(level,
+                    p.getX() + 0.5, p.getY(), p.getZ() + 0.5)).toList();
+        }
         UUID group = UUID.randomUUID();
         for (int i = 0; i < positions.size(); i++) {
             BlockPos p = positions.get(i);

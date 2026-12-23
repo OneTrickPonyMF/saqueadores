@@ -32,4 +32,16 @@ public final class PatrolMath {
         int hi = Math.max(min, max);
         return lo + Math.min(hi - lo, (int) Math.floor(unit * (hi - lo + 1)));
     }
+
+    /** El primer candidato (de {@code tries}) que no está bloqueado, o null si todos lo están. */
+    public static double[] firstAllowed(int tries, java.util.function.IntFunction<double[]> candidate,
+                                        java.util.function.Predicate<double[]> blocked) {
+        for (int i = 0; i < tries; i++) {
+            double[] c = candidate.apply(i);
+            if (!blocked.test(c)) {
+                return c;
+            }
+        }
+        return null;
+    }
 }

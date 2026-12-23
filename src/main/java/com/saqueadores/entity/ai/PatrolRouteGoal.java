@@ -97,8 +97,15 @@ public class PatrolRouteGoal extends Goal {
     @Nullable
     private Vec3 pickDestination() {
         SaqueadoresConfig.Common cfg = SaqueadoresConfig.COMMON;
-        double[] off = PatrolMath.ringOffset(mob.getRandom().nextDouble(), mob.getRandom().nextDouble(),
-                cfg.routeMin.get(), cfg.routeMax.get());
+        // Las patrullas no entran a zonas protegidas (por ejemplo, los puestos de comercio de otro mod).
+        double[] off = PatrolMath.firstAllowed(8,
+                i -> PatrolMath.ringOffset(mob.getRandom().nextDouble(), mob.getRandom().nextDouble(),
+                        cfg.routeMin.get(), cfg.routeMax.get()),
+                o -> com.saqueadores.api.ProtectedAreas.isProtected(mob.level(), mob.getX() + o[0], mob.getY(),
+                        mob.getZ() + o[1]));
+        if (off == null) {
+            return mob.position();
+        }
         return new Vec3(mob.getX() + off[0], mob.getY(), mob.getZ() + off[1]);
     }
 

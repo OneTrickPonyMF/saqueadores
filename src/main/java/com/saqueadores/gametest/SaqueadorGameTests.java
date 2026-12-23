@@ -407,9 +407,12 @@ public class SaqueadorGameTests {
         ServerPlayer p = survivalPlayer(h, new BlockPos(2, 2, 12));
         e.awareness().hit(p.getUUID(), Perception.vec(p.position()));
         h.runAfterDelay(10, () -> removePlayer(h, p));
+        // Solo importa el jugador que se fue: un saqueador de una prueba vecina puede avisarle de otro (aviso de grupo).
         h.succeedWhen(() -> {
-            h.assertTrue(e.awareness().target().isEmpty(), "sigue con objetivo");
-            h.assertTrue(e.state() != AwarenessState.ALERTA, "estado " + e.state());
+            h.assertTrue(e.awareness().target().map(id -> !id.equals(p.getUUID())).orElse(true),
+                    "sigue con el jugador que se fue como objetivo");
+            h.assertTrue(e.awareness().stateFor(p.getUUID()) != AwarenessState.ALERTA,
+                    "sigue en alerta con el jugador que se fue");
         });
     }
 

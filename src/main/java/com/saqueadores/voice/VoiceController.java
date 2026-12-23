@@ -49,14 +49,17 @@ public final class VoiceController {
         }
         long now = owner.level().getGameTime();
         boolean urgent = s == Situation.MUERTE;
+        // El grito de contacto corta cualquier otra frase (las que no tienen audio en el paquete de voces igual
+        // ocupan el turno); solo lo frena su espera o que otro del grupo acabe de gritar contacto.
+        boolean contact = s == Situation.CONTACTO;
         if (!urgent) {
-            if (now < busyUntil) {
+            if (!contact && now < busyUntil) {
                 return false;
             }
             if (!VoiceRules.ready(now, lastTime.getOrDefault(s, Long.MIN_VALUE / 2), cooldown(s))) {
                 return false;
             }
-            if (someoneElseSpeaking(now)) {
+            if (someoneElseSpeaking(now, contact)) {
                 return false;
             }
         }
@@ -75,10 +78,11 @@ public final class VoiceController {
         return 0.92F + (Math.floorMod(owner.getUUID().hashCode(), 17)) / 100.0F;
     }
 
-    private boolean someoneElseSpeaking(long now) {
+    private boolean someoneElseSpeaking(long now, boolean onlyContact) {
         AABB box = owner.getBoundingBox().inflate(GROUP_RADIUS);
         for (SaqueadorEntity other : owner.level().getEntitiesOfClass(SaqueadorEntity.class, box)) {
-            if (other != owner && other.voice().busyUntil > now) {
+            if (other != owner && other.voice().busyUntil > now
+                    && (!onlyContact || other.voice().lastSituation == Situation.CONTACTO)) {
                 return true;
             }
         }

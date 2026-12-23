@@ -24,10 +24,9 @@ public final class Perception {
 
     private Perception() {}
 
-    /** Jugadores que cuentan: vivos, en supervivencia o aventura, visibles y fuera de zonas protegidas. */
+    /** Jugadores que cuentan: vivos, en supervivencia o aventura, y visibles. */
     public static boolean isValidTarget(Player p) {
-        return p.isAlive() && !p.isSpectator() && !p.isCreative() && !p.isInvisible()
-                && !com.saqueadores.api.ProtectedAreas.isProtected(p.level(), p.getX(), p.getY(), p.getZ());
+        return p.isAlive() && !p.isSpectator() && !p.isCreative() && !p.isInvisible();
     }
 
     public static SuspicionTracker.Vec vec(Vec3 v) {

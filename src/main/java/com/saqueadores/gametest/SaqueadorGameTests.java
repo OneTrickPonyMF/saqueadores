@@ -859,4 +859,34 @@ public class SaqueadorGameTests {
         }
         h.succeed();
     }
+
+    private static final java.util.concurrent.atomic.AtomicReference<com.saqueadores.api.CampClearedEvent> LAST_CLEARED =
+            new java.util.concurrent.atomic.AtomicReference<>();
+    private static final java.util.concurrent.atomic.AtomicBoolean CLEARED_LISTENER = new java.util.concurrent.atomic.AtomicBoolean();
+
+    @GameTest(template = "campamento/casa_barricada", batch = "campamento_vaciado", timeoutTicks = 200)
+    public static void campClearedEventNamesTheKillers(GameTestHelper h) {
+        if (CLEARED_LISTENER.compareAndSet(false, true)) {
+            MinecraftForge.EVENT_BUS.addListener((com.saqueadores.api.CampClearedEvent e) -> LAST_CLEARED.set(e));
+        }
+        LAST_CLEARED.set(null);
+        BlockPos core = h.absolutePos(new BlockPos(8, 1, 12));
+        h.runAfterDelay(40, () -> {
+            com.saqueadores.camp.CampRegistry.Camp c = camp(h, core);
+            h.assertTrue(c != null && c.initialized && c.alive > 0, "el campamento no se inició");
+            h.assertTrue(com.saqueadores.api.Camps.populated(h.getLevel()).contains(core), "no figura como poblado");
+            ServerPlayer p = survivalPlayer(h, new BlockPos(2, 2, 2));
+            for (SaqueadorEntity e : campMembers(h, core)) {
+                e.hurt(h.getLevel().damageSources().playerAttack(p), 1000F);
+            }
+            com.saqueadores.api.CampClearedEvent ev = LAST_CLEARED.get();
+            boolean stillListed = com.saqueadores.api.Camps.populated(h.getLevel()).contains(core);
+            removePlayer(h, p);
+            h.assertTrue(ev != null, "no se publicó el evento");
+            h.assertTrue(core.equals(ev.core()), "núcleo " + ev.core());
+            h.assertTrue(ev.players().contains(p.getUUID()), "no figura el jugador que lo vació");
+            h.assertTrue(!stillListed, "sigue figurando como poblado");
+            h.succeed();
+        });
+    }
 }

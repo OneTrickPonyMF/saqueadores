@@ -113,8 +113,31 @@ public final class CampManager {
         return null;
     }
 
+    /** Quién pegó a miembros de cada campamento y cuándo (tick del juego), para el evento de campamento vaciado. */
+    private static final java.util.Map<String, java.util.Map<java.util.UUID, Long>> HITS = new java.util.HashMap<>();
+    private static final long HIT_MEMORY = 6000;
+
+    public static void memberHurtByPlayer(ServerLevel level, BlockPos core, java.util.UUID player) {
+        HITS.computeIfAbsent(CampData.key(level, core), k -> new java.util.HashMap<>()).put(player, level.getGameTime());
+    }
+
     public static void memberDied(ServerLevel level, BlockPos core) {
-        CampData.get(level).memberDied(CampData.key(level, core), CampData.now(level));
+        String key = CampData.key(level, core);
+        CampData data = CampData.get(level);
+        com.saqueadores.camp.CampRegistry.Camp camp = data.registry().get(key);
+        boolean hadPeople = camp != null && camp.alive > 0;
+        data.memberDied(key, CampData.now(level));
+        if (hadPeople && camp.alive == 0) {
+            long now = level.getGameTime();
+            java.util.Set<java.util.UUID> who = new java.util.HashSet<>();
+            HITS.getOrDefault(key, java.util.Map.of()).forEach((id, t) -> {
+                if (now - t <= HIT_MEMORY) {
+                    who.add(id);
+                }
+            });
+            HITS.remove(key);
+            net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(new com.saqueadores.api.CampClearedEvent(level, core, who));
+        }
     }
 
     // ---------- gente ----------

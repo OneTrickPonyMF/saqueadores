@@ -29,6 +29,16 @@ public final class CombatEvents {
         }
     }
 
+    /** Anota qué jugador le pegó a un miembro de campamento (para el evento de campamento vaciado). */
+    @SubscribeEvent
+    public static void onCampMemberHurt(net.minecraftforge.event.entity.living.LivingHurtEvent event) {
+        if (event.getEntity() instanceof SaqueadorEntity s && s.campPos() != null
+                && s.level() instanceof net.minecraft.server.level.ServerLevel level
+                && event.getSource().getEntity() instanceof net.minecraft.world.entity.player.Player p) {
+            com.saqueadores.camp.CampManager.memberHurtByPlayer(level, s.campPos(), p.getUUID());
+        }
+    }
+
     /** Golpe cuerpo a cuerpo de un saqueador (el que golpea es el saqueador mismo, no una bala). */
     @SubscribeEvent
     public static void onMeleeHurt(net.minecraftforge.event.entity.living.LivingHurtEvent event) {
